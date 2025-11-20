@@ -14,34 +14,34 @@ import VoiceAgent from './pages/voiceAgent'
 import './App.css'
 
 function App() {
-  
+
 
   return (
     <>
-    <Routes>
-      <Route path="/" element={<LandingPage/>}/>
-      <Route path="/login" element={<LoginPage />} />
-      {/* <Route path="/signup" element={<SignupPage />} /> */}
-      {/* <Route path="/login" element={<Login />} /> */}
-      <Route path="/tutorlogin" element={<TutorLogin />} />
-      <Route path="tutoring/:documentId/:roomId/:id/:userType" element={<TutoringPage />} />
-      <Route path="/voiceagent" element={<VoiceAgent />} />
-        
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        {/* <Route path="/login" element={<Login />} /> */}
+        <Route path="/tutorlogin" element={<TutorLogin />} />
+        <Route path="tutoring/:documentId/:roomId/:id/:userType" element={<TutoringPage />} />
+        <Route path="/voiceagent" element={<VoiceAgent />} />
+
         <Route path="/" element={<ProtectedRoutes userType="student" />}>
-          <Route path='dashboard' element={<Dashboard/>}/>
+          <Route path='dashboard' element={<Dashboard />} />
           <Route path='record' element={<Main />} />
-          <Route path='study' element={<Study/>} />
-          <Route path='joinsession' element={<JoinSession/>} />
+          <Route path='study' element={<Study />} />
+          <Route path='joinsession' element={<JoinSession />} />
           <Route path="/voiceagent" element={<VoiceAgent />} />
         </Route>
-        
+
         <Route path="/" element={<ProtectedRoutes userType="teacher" />}>
           {/* <Route path="dashboard" element={<TeacherDashboard />} /> */}
-          
-          <Route path="tutordashboard" element={<TutorDashboard/>}/>
+
+          <Route path="tutordashboard" element={<TutorDashboard />} />
           <Route path="/voiceagent" element={<VoiceAgent />} />
         </Route>
-    </Routes>
+      </Routes>
     </>
   )
 }
