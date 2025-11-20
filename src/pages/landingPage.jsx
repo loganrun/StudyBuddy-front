@@ -1,30 +1,267 @@
-import boy from'../assets/images/boy1.jpg'
-import { Link } from 'react-router-dom'
-import './landing.css'
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { BookOpen, Video, Brain, ArrowRight, CheckCircle, Star, Quote } from 'lucide-react';
 
-function landingPage() {
+const LandingPage = () => {
   return (
-    <div className="relative h-screen">
-    <img
-      src={boy}
-      alt="Background Image"
-      className="w-full h-full object-cover"
-    />
-    <div
-      className="absolute inset-0 bg-black bg-opacity-10 flex items-center justify-center flex-col"
-    >
-      <h1 className="text-4xl font-bold text-white mb-6">Study Buddy</h1>
-      
-  
-      <Link to='/login'
-        className="px-6 py-3 bg-white text-black font-bold rounded-md hover:bg-gray-200 transition-colors duration-300"
-      >
-        Enter 
-      </Link>
-      
-    </div>
-  </div>
-  )
-}
+    <div className="min-h-screen bg-slate-900 text-white font-sans selection:bg-indigo-500 selection:text-white">
+      {/* Navigation */}
+      <nav className="container mx-auto px-6 py-6 flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          <Brain className="w-8 h-8 text-indigo-400" />
+          <span className="text-2xl font-bold tracking-tight">Study Buddy</span>
+        </div>
+        <div className="hidden md:flex items-center gap-6">
+          <a href="#features" className="text-slate-300 hover:text-white transition-colors">Features</a>
+          <a href="#how-it-works" className="text-slate-300 hover:text-white transition-colors">How it Works</a>
+          <Link to="/login" className="text-slate-300 hover:text-white transition-colors font-medium">Log In</Link>
+          <Link
+            to="/signup"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full font-medium transition-all transform hover:scale-105"
+          >
+            Get Started
+          </Link>
+        </div>
+      </nav>
 
-export default landingPage
+      {/* Hero Section */}
+      <header className="container mx-auto px-6 py-20 md:py-32 flex flex-col md:flex-row items-center gap-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="md:w-1/2 space-y-8"
+        >
+          <div className="inline-block px-4 py-1.5 bg-indigo-500/10 border border-indigo-500/20 rounded-full text-indigo-300 text-sm font-medium mb-4">
+            🚀 AI-Powered Learning for Grades 3-12
+          </div>
+          <h1 className="text-5xl md:text-7xl font-extrabold leading-tight">
+            Supercharge Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Learning</span>
+          </h1>
+          <p className="text-xl text-slate-400 max-w-lg leading-relaxed">
+            Master any subject with your personal AI tutor and connect with real teachers for live support. Homework just got a whole lot easier.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 pt-4">
+            <Link
+              to="/signup"
+              className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-full text-lg font-bold transition-all transform hover:scale-105 shadow-lg shadow-indigo-600/25"
+            >
+              Start Learning Now <ArrowRight className="w-5 h-5" />
+            </Link>
+            <Link
+              to="/login"
+              className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-8 py-4 rounded-full text-lg font-bold transition-all border border-slate-700"
+            >
+              Log In
+            </Link>
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="md:w-1/2 relative"
+        >
+          <div className="absolute -inset-4 bg-gradient-to-r from-indigo-500 to-cyan-500 rounded-full blur-3xl opacity-20 animate-pulse"></div>
+          <img
+            src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1471&q=80"
+            alt="Students studying together"
+            className="relative rounded-2xl shadow-2xl border border-slate-700/50 w-full object-cover aspect-video"
+          />
+
+          {/* Floating Badge */}
+          <motion.div
+            animate={{ y: [0, -10, 0] }}
+            transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+            className="absolute -bottom-6 -left-6 bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl flex items-center gap-3"
+          >
+            <div className="bg-green-500/20 p-2 rounded-lg">
+              <CheckCircle className="w-6 h-6 text-green-400" />
+            </div>
+            <div>
+              <p className="text-sm text-slate-400">Homework Status</p>
+              <p className="font-bold text-white">Completed! 🎉</p>
+            </div>
+          </motion.div>
+        </motion.div>
+      </header>
+
+      {/* Features Section */}
+      <section id="features" className="py-24 bg-slate-800/50">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Why Choose Study Buddy?</h2>
+            <p className="text-slate-400 max-w-2xl mx-auto">We combine the latest AI technology with human expertise to give you the best learning experience possible.</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <FeatureCard
+              icon={<Brain className="w-8 h-8 text-purple-400" />}
+              title="AI Homework Helper"
+              description="Stuck on a problem? Our AI assistant explains concepts step-by-step, 24/7."
+              color="bg-purple-500/10"
+              borderColor="border-purple-500/20"
+            />
+            <FeatureCard
+              icon={<Video className="w-8 h-8 text-pink-400" />}
+              title="Live Tutoring"
+              description="Connect with expert teachers for real-time video sessions when you need extra help."
+              color="bg-pink-500/10"
+              borderColor="border-pink-500/20"
+            />
+            <FeatureCard
+              icon={<BookOpen className="w-8 h-8 text-cyan-400" />}
+              title="Smart Study Plans"
+              description="Get personalized study schedules tailored to your grade level and learning pace."
+              color="bg-cyan-500/10"
+              borderColor="border-cyan-500/20"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section id="how-it-works" className="py-24">
+        <div className="container mx-auto px-6">
+          <h2 className="text-3xl md:text-4xl font-bold text-center mb-16">How It Works</h2>
+          <div className="grid md:grid-cols-3 gap-12 relative">
+            {/* Connector Line (Desktop) */}
+            <div className="hidden md:block absolute top-1/2 left-0 w-full h-0.5 bg-gradient-to-r from-indigo-500/0 via-indigo-500/50 to-indigo-500/0 -translate-y-1/2 z-0"></div>
+
+            <Step
+              number="1"
+              title="Create an Account"
+              description="Sign up in seconds and tell us your grade level."
+            />
+            <Step
+              number="2"
+              title="Choose Your Subject"
+              description="Select what you want to learn or upload your homework."
+            />
+            <Step
+              number="3"
+              title="Start Learning"
+              description="Get instant AI help or connect with a live tutor."
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials Section */}
+      <section className="py-24 bg-slate-900 relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10"></div>
+        <div className="container mx-auto px-6 relative z-10">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Loved by Students & Parents</h2>
+            <p className="text-slate-400 max-w-2xl mx-auto">Don't just take our word for it. See what our community has to say about Study Buddy.</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <TestimonialCard
+              quote="Study Buddy has been a lifesaver for our family. My daughter's math grades improved in just a few weeks!"
+              author="Sarah Jenkins"
+              role="Parent of 5th Grader"
+              delay={0}
+            />
+            <TestimonialCard
+              quote="I used to hate homework, but the AI helper makes it actually fun. Plus, the tutors are super nice."
+              author="Mike Thompson"
+              role="8th Grade Student"
+              delay={0.2}
+            />
+            <TestimonialCard
+              quote="The live tutoring feature is fantastic. It's like having a private teacher on call whenever we need help."
+              author="David Lee"
+              role="Parent of High Schooler"
+              delay={0.4}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-24">
+        <div className="container mx-auto px-6">
+          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-12 text-center relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+            <h2 className="text-3xl md:text-5xl font-bold mb-6 relative z-10">Ready to Boost Your Grades?</h2>
+            <p className="text-indigo-100 text-xl mb-8 max-w-2xl mx-auto relative z-10">Join thousands of students who are already learning smarter with Study Buddy.</p>
+            <Link
+              to="/signup"
+              className="inline-block bg-white text-indigo-600 hover:bg-gray-100 px-10 py-4 rounded-full font-bold text-lg transition-all transform hover:scale-105 shadow-xl relative z-10"
+            >
+              Get Started for Free
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-slate-950 py-12 border-t border-slate-800">
+        <div className="container mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="flex items-center gap-2">
+            <Brain className="w-6 h-6 text-indigo-400" />
+            <span className="text-xl font-bold text-slate-300">Study Buddy</span>
+          </div>
+          <div className="text-slate-500 text-sm">
+            © {new Date().getFullYear()} Study Buddy. All rights reserved.
+          </div>
+          <div className="flex gap-6">
+            <a href="#" className="text-slate-400 hover:text-white transition-colors">Privacy</a>
+            <a href="#" className="text-slate-400 hover:text-white transition-colors">Terms</a>
+            <a href="#" className="text-slate-400 hover:text-white transition-colors">Contact</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+const FeatureCard = ({ icon, title, description, color, borderColor }) => (
+  <motion.div
+    whileHover={{ y: -5 }}
+    className={`p-8 rounded-2xl bg-slate-900 border ${borderColor} hover:shadow-2xl transition-all duration-300 group`}
+  >
+    <div className={`w-16 h-16 rounded-xl ${color} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300`}>
+      {icon}
+    </div>
+    <h3 className="text-xl font-bold mb-3 text-white">{title}</h3>
+    <p className="text-slate-400 leading-relaxed">{description}</p>
+  </motion.div>
+);
+
+const Step = ({ number, title, description }) => (
+  <div className="relative z-10 flex flex-col items-center text-center">
+    <div className="w-16 h-16 bg-slate-900 border-4 border-indigo-500 rounded-full flex items-center justify-center text-2xl font-bold text-white mb-6 shadow-xl">
+      {number}
+    </div>
+    <h3 className="text-xl font-bold mb-2 text-white">{title}</h3>
+    <p className="text-slate-400 max-w-xs">{description}</p>
+  </div>
+);
+
+const TestimonialCard = ({ quote, author, role, delay }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true }}
+    transition={{ duration: 0.5, delay }}
+    className="bg-slate-800 p-8 rounded-2xl border border-slate-700 relative"
+  >
+    <Quote className="w-10 h-10 text-indigo-500/20 absolute top-6 right-6" />
+    <div className="flex gap-1 mb-4">
+      {[...Array(5)].map((_, i) => (
+        <Star key={i} className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+      ))}
+    </div>
+    <p className="text-slate-300 mb-6 italic">"{quote}"</p>
+    <div>
+      <p className="font-bold text-white">{author}</p>
+      <p className="text-indigo-400 text-sm">{role}</p>
+    </div>
+  </motion.div>
+);
+
+export default LandingPage;
