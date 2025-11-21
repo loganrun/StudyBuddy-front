@@ -15,6 +15,8 @@ const LandingPage = () => {
         <div className="hidden md:flex items-center gap-6">
           <a href="#features" className="text-slate-300 hover:text-white transition-colors">Features</a>
           <a href="#how-it-works" className="text-slate-300 hover:text-white transition-colors">How it Works</a>
+          <Link to="/tutorlogin" className="text-slate-300 hover:text-white transition-colors">Tutor Login</Link>
+          <div className="h-6 w-px bg-slate-700 mx-2"></div>
           <Link to="/login" className="text-slate-300 hover:text-white transition-colors font-medium">Log In</Link>
           <Link
             to="/signup"
@@ -34,7 +36,7 @@ const LandingPage = () => {
           className="md:w-1/2 space-y-8"
         >
           <div className="inline-block px-4 py-1.5 bg-indigo-500/10 border border-indigo-500/20 rounded-full text-indigo-300 text-sm font-medium mb-4">
-            🚀 AI-Powered Learning for Grades 3-12
+            🚀 AI-Powered Learning for Grades K-12
           </div>
           <h1 className="text-5xl md:text-7xl font-extrabold leading-tight">
             Supercharge Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Learning</span>

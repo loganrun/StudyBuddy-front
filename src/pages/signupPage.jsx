@@ -171,8 +171,9 @@ function SignupPage() {
                                     className={`w-full bg-slate-800 border ${errors.grade ? 'border-red-500' : 'border-slate-700'} rounded-xl py-3 pl-10 pr-4 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-sm appearance-none`}
                                 >
                                     <option value="">Select your grade</option>
-                                    {[...Array(10)].map((_, i) => (
-                                        <option key={i + 3} value={i + 3}>Grade {i + 3}</option>
+                                    <option value="K">Kindergarten</option>
+                                    {[...Array(12)].map((_, i) => (
+                                        <option key={i + 1} value={i + 1}>Grade {i + 1}</option>
                                     ))}
                                 </select>
                             </div>
