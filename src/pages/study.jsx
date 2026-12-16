@@ -70,7 +70,7 @@ const Study = () => {
   //console.log(notes)
   //console.log(user)  
   //console.log(_id)
-  console.log(currentStreak, longestStreak, lastActivityDate )
+  //console.log(currentStreak, longestStreak, lastActivityDate )
 
   // Using shared subject icon utility
   const IconComponent = getSubjectIcon(subject);
@@ -392,7 +392,7 @@ const Study = () => {
   const handleBreakComplete = (breakDuration) => {
     setShowBreakTimer(false);
     // Optional: You could show a notification or update some state here
-    console.log(`Break completed after ${Math.floor(breakDuration / 60)} minutes`);
+    //console.log(`Break completed after ${Math.floor(breakDuration / 60)} minutes`);
   };
 
   const styles = ageStyles[ageGroup];
