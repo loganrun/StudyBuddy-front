@@ -15,7 +15,9 @@ import axios from "axios";
 
 // Environment configuration
 const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL || "wss://your-livekit-endpoint.livekit.cloud";
-const API_BASE_URL = import.meta.env.VITE_VOICE_AGENT_URL; // Reusing existing backend config pattern
+// Token endpoint for tutoring video calls (backend: /api/videoToken).
+// Must not be the voice-agent endpoint, which ignores room and identity.
+const API_BASE_URL = import.meta.env.VITE_VIDEO_TOKEN_URL;
 
 /**
  * Internal component to bridge external toolbar states with LiveKit local participant
