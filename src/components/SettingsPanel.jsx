@@ -84,6 +84,7 @@ const SettingsPanel = ({
   onDarkModeChange,
   background,
   onBackgroundChange,
+  showBackgroundSelection = true,
   ageGroup = '1-5',
   onAgeGroupChange,
   // Optional character selection
@@ -135,6 +136,7 @@ const SettingsPanel = ({
       </div>
       
       {/* Background Selection */}
+      {showBackgroundSelection && (
       <div className="mb-6">
         <h3 className={`font-semibold mb-3 ${currentTheme.textPrimary}`}>Background Theme</h3>
         <div className="grid grid-cols-2 gap-2">
@@ -151,6 +153,7 @@ const SettingsPanel = ({
           ))}
         </div>
       </div>
+      )}
 
       {/* Age Group Selection */}
       {showAgeGroupSelection && onAgeGroupChange && (

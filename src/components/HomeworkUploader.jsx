@@ -25,7 +25,7 @@ const HomeworkUploader = (props) => {
   const [homeworkResult, setHomeworkResult] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(null);
   const addHomeworkUrl = import.meta.env.VITE_ADDHOMEWORK_URL ;
-  const {id, userId} = props
+  const {id, userId, onSaved} = props
   const dispatch = useDispatch();
   
 
@@ -295,6 +295,15 @@ const HomeworkUploader = (props) => {
       if (data && data.content) {
         dispatch(addMessage({ type: 'response', text: data.content, conversationId: data.conversationId, origin: 'homework'}));
         setShowDetailsDialog(false);
+        // Let the page list the new homework right away (it is saved on the notebook).
+        if (onSaved) {
+          onSaved({
+            _id: data.metadata?.homeworkId,
+            subject: data.metadata?.subject || submissionData.studentInfo?.subject || 'Homework',
+            processedWork: data.content,
+            createdAt: data.metadata?.createdAt || new Date().toISOString(),
+          });
+        }
       }
 
     } catch (err) {
