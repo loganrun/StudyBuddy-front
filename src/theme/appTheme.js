@@ -10,6 +10,7 @@ export const THEMES = {
     '--dot-off': '#E2E8F0', '--danger': '#DC2626', '--danger-soft': '#FEF2F2',
     '--hover': '#F8FAFC', '--chip': '#E2E8F0', '--bot-bg': '#F1F5F9', '--input-bg': '#FFFFFF',
     '--overlay': 'rgba(15, 23, 42, 0.55)',
+    '--ok-soft': '#DCFCE7', '--ok-ink': '#166534', '--row-sel': '#F5F7FF', '--surface-2': '#F8FAFC',
   },
   dark: {
     '--bg': '#0B1120', '--surface': '#141C2F', '--ink': '#F1F5F9', '--muted': '#A6B3C7',
@@ -18,6 +19,7 @@ export const THEMES = {
     '--dot-off': '#26324B', '--danger': '#FCA5A5', '--danger-soft': '#3B1414',
     '--hover': '#1A2338', '--chip': '#26324B', '--bot-bg': '#1A2338', '--input-bg': '#0F172A',
     '--overlay': 'rgba(2, 6, 23, 0.7)',
+    '--ok-soft': '#0F3321', '--ok-ink': '#86EFAC', '--row-sel': '#1B2342', '--surface-2': '#18213A',
   },
 };
 

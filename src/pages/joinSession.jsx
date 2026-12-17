@@ -1,52 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-//import io from 'socket.io-client';
+import { ChevronLeft, Moon, Sun } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import SessionInvites from '../components/SessionInvites';
+import { useSessionInvites } from '../hooks/useSessionInvites';
+import { THEMES, iconButton, useDarkMode } from '../theme/appTheme';
 
+/** The student's tutoring sessions: live ones to join and upcoming ones. */
 const JoinSession = () => {
-  //const [url, setUrl] = useState('');
-  const navigate = useNavigate();
-  const [socket, setSocket] = useState(null);
-  const user = useSelector(state => state.auth.user.payload.user);
-  const url = import.meta.env.VITE_HARD_CODE
-  const userType = user.userType
-  const userId = user.id
-  
-
-  
-  
-
-  const joinSession = () => {
-    const regex = /\/join\/([^\/]+)\/([^\/]+)/;
-    const match = url.match(regex)
-    const roomId = match ? match[2] : null;
-    //console.log(roomId)
-    const documentId = match ? match[1] : null;
-    //console.log(documentId)
-    if (roomId) {
-    //   socket.emit('join_room', roomId);
-      navigate(`/tutoring/${documentId}/${roomId}/${userId}/${userType}`);
-    }
-  };
+  const [darkMode, setDarkMode] = useDarkMode();
+  const { invites, loading, error, joining, join } = useSessionInvites();
 
   return (
-    <div className="flex items-center justify-center h-screen">
-      <div className="w-64 p-6 bg-white rounded-lg shadow-lg">
-        <h2 className="text-xl text-black font-semibold text-center mb-4">Join a Session</h2>
-        <input
-          type="text"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="Enter Room ID"
-          className="w-full p-2 text-black mb-4 border rounded"
-        />
-        <button
-          onClick={joinSession}
-          className="w-full p-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-        >
-          Join
-        </button>
-      </div>
+    <div style={THEMES[darkMode ? 'dark' : 'light']} className="min-h-screen bg-[var(--bg)] font-['Inter',system-ui,sans-serif] text-[var(--ink)]">
+      <header className="border-b border-[var(--line)] bg-[var(--surface)]">
+        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <Link to="/dashboard" className={iconButton} aria-label="Back to dashboard">
+            <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
+          </Link>
+          <button type="button" className={iconButton} onClick={() => setDarkMode((d) => !d)} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
+            {darkMode ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        </div>
+      </header>
+      <main className="mx-auto flex max-w-[1200px] flex-col gap-5 px-4 pb-14 pt-9 sm:px-6">
+        <div>
+          <h1 className="m-0 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[40px]">Tutoring sessions</h1>
+          <p className="m-0 mt-2 text-[17px] text-[var(--muted)]">When your tutor invites you to a live session, it shows up here.</p>
+        </div>
+        {error && <p role="alert" className="m-0 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm font-medium text-[var(--danger)]">{error}</p>}
+        {loading ? (
+          <p className="m-0 text-[var(--muted)]">Loading…</p>
+        ) : invites.length === 0 ? (
+          !error && <p className="m-0 rounded-[18px] border border-dashed border-[var(--line)] p-6 text-[var(--muted)]">No sessions right now. Check back when your tutor sends an invite.</p>
+        ) : (
+          <SessionInvites invites={invites} joining={joining} onJoin={join} />
+        )}
+      </main>
     </div>
   );
 };

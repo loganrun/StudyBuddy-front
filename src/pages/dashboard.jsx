@@ -23,6 +23,8 @@ import DeleteConfirmationDialog from '../components/DeleteConfirmationDialog';
 import SettingsPanel from '../components/SettingsPanel';
 import { getSubjectIcon } from '../utils/subjectIcons';
 import { useDashboardStreak } from '../hooks/useDashboardStreak';
+import { useSessionInvites } from '../hooks/useSessionInvites';
+import SessionInvites from '../components/SessionInvites';
 import { deleteNotebook, logoutSuccess, logoutError } from '../reducers/authReducer';
 import { THEMES, subjectColor, iconButton, primaryButton, useDarkMode } from '../theme/appTheme';
 
@@ -56,6 +58,7 @@ const StudentDashboard = () => {
   const user = useSelector((state) => state.auth.user.payload.user);
 
   const [darkMode, setDarkMode] = useDarkMode();
+  const sessionInvites = useSessionInvites();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showAddNotebook, setShowAddNotebook] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -376,6 +379,17 @@ const StudentDashboard = () => {
             </div>
           </div>
         </section>
+
+        {/* Tutoring session invites (only when there are any) */}
+        {(sessionInvites.invites.length > 0 || (sessionInvites.error && !sessionInvites.loading)) && (
+          <section className="flex flex-col gap-4" aria-labelledby="sessions-heading">
+            <h2 id="sessions-heading" className="m-0 text-[26px] font-extrabold tracking-tight">Tutoring sessions</h2>
+            {sessionInvites.error && (
+              <p role="alert" className="m-0 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm font-medium text-[var(--danger)]">{sessionInvites.error}</p>
+            )}
+            <SessionInvites invites={sessionInvites.invites} joining={sessionInvites.joining} onJoin={sessionInvites.join} />
+          </section>
+        )}
 
         {/* Notebooks */}
         <section className="flex flex-col gap-5" aria-labelledby="notebooks-heading">
