@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { useDispatch } from 'react-redux';
-import { signupSuccess, signupError } from '../reducers/signupReducer'
+import { loginSuccess } from '../reducers/authReducer'
+import { signupError } from '../reducers/signupReducer'
 import { Eye, EyeOff, Mail, Lock, User, GraduationCap, ArrowLeft, Sparkles, UserPlus } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { apiClient, errorMessage, fieldErrors } from '../api/client';
@@ -11,6 +12,7 @@ const YEARS = birthYears();
 
 function SignupPage() {
     const nav = useNavigate()
+    const { state: routeState } = useLocation() // { from }: where to go after signing up
     const dispatch = useDispatch();
 
     const [formData, setFormData] = useState({
@@ -85,10 +87,11 @@ function SignupPage() {
 
         try {
             const response = await apiClient().post('/users', formData);
-            const user = response.data;
+            const { token, user } = response.data;
 
-            dispatch(signupSuccess(user));
-            nav('/dashboard')
+            // Log the new student in, in the same shape as the login response.
+            dispatch(loginSuccess({ token, payload: { user } }));
+            nav(routeState?.from || '/dashboard')
 
         } catch (error) {
             setIsLoading(false)
@@ -270,7 +273,7 @@ function SignupPage() {
                     </form>
 
                     <p className="text-center mt-6 text-slate-400 text-sm">
-                        Already have an account? <Link to="/login" className="text-cyan-400 font-bold hover:text-cyan-300 transition-colors">Log in</Link>
+                        Already have an account? <Link to="/login" state={routeState} className="text-cyan-400 font-bold hover:text-cyan-300 transition-colors">Log in</Link>
                     </p>
                 </motion.div>
             </div>

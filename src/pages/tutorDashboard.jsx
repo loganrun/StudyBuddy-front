@@ -4,13 +4,17 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { logoutSuccess } from '../reducers/tutorauthReducer';
 import { apiClient, errorMessage } from '../api/client';
+import { useOnReturn } from '../hooks/useOnReturn';
 import { useRealtime } from '../hooks/useRealtime';
 import { THEMES, iconButton, useDarkMode } from '../theme/appTheme';
 import { daysAgo, describeDays, sessionTime } from '../utils/dates';
 import ConfirmEmailBanner from '../components/tutor/ConfirmEmailBanner';
 import InviteDialog from '../components/tutor/InviteDialog';
+import InviteList from '../components/tutor/InviteList';
+import InviteStudentDialog from '../components/tutor/InviteStudentDialog';
+import LinkStatus from '../components/tutor/LinkStatus';
 import StudentPanel from '../components/tutor/StudentPanel';
-import { AddStudentDialog, GroupDialog } from '../components/tutor/RosterDialogs';
+import { GroupDialog } from '../components/tutor/RosterDialogs';
 import { ErrorText, secondaryButton, solidButton } from '../components/tutor/Modal';
 
 const AVATAR_COLORS = ['#2563EB', '#7C3AED', '#0E7490', '#C2410C', '#BE185D', '#15803D', '#B45309', '#4338CA'];
@@ -27,7 +31,7 @@ const TutorDashboard = () => {
   const api = useMemo(() => apiClient(token), [token]);
 
   const [darkMode, setDarkMode] = useDarkMode();
-  const [data, setData] = useState({ students: [], groups: [], sessions: [] });
+  const [data, setData] = useState({ students: [], links: [], groups: [], sessions: [] });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
@@ -35,8 +39,8 @@ const TutorDashboard = () => {
   const [tab, setTab] = useState('all'); // 'all' or a group id
   const [selected, setSelected] = useState([]);
   const [panelId, setPanelId] = useState(null);
-  const [invite, setInvite] = useState(null); // { mode, studentIds, groupIds }
-  const [adding, setAdding] = useState(false);
+  const [invite, setInvite] = useState(null); // live session: { mode, studentIds, groupIds }
+  const [invitingStudent, setInvitingStudent] = useState(false);
   const [grouping, setGrouping] = useState(null); // { studentIds }
   const [busySession, setBusySession] = useState(null);
 
@@ -53,6 +57,7 @@ const TutorDashboard = () => {
   }, [api]);
 
   useEffect(() => { load(); }, [load]);
+  useOnReturn(load); // students may have answered invites meanwhile
 
   // A student joined one of this tutor's sessions.
   useRealtime(token, {
@@ -69,7 +74,7 @@ const TutorDashboard = () => {
     }
   };
 
-  const { students, groups, sessions } = data;
+  const { students, links, groups, sessions } = data;
   const groupById = useMemo(() => new Map(groups.map((g) => [String(g.id), g])), [groups]);
   const activeGroup = tab === 'all' ? null : groupById.get(tab);
 
@@ -81,6 +86,15 @@ const TutorDashboard = () => {
       .filter((s) => !needle || `${s.firstName} ${s.lastName} ${s.email}`.toLowerCase().includes(needle))
       .sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`));
   }, [students, query, activeGroup]);
+
+  // Links that aren't active. Ended ones stay on the server, so show only the
+  // latest for each email (links come newest first).
+  const openInvites = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const latest = new Map();
+    links.forEach((l) => { if (!latest.has(l.email)) latest.set(l.email, l); });
+    return [...latest.values()].filter((l) => l.status !== 'active' && l.email.includes(needle));
+  }, [links, query]);
 
   const allShownSelected = shown.length > 0 && shown.every((s) => selected.includes(String(s.id)));
   const toggleOne = (id) => setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
@@ -122,11 +136,11 @@ const TutorDashboard = () => {
     return null;
   };
 
-  const addStudent = async (form) => {
-    // No subjects means all subjects. The student is listed once they accept.
-    await call(() => api.post('/tutorPortal/invites', { ...form, subjects: [] }), 'Couldn’t send the invite.');
-    setAdding(false);
-    setNotice('Invite sent.');
+  const inviteStudent = async (form) => {
+    const { data: sent } = await call(() => api.post('/tutorPortal/invites', form), 'Couldn’t send the invite.');
+    setInvitingStudent(false);
+    setNotice(sent.msg); // the same whether or not the student has an account
+    await load();
   };
 
   const saveGroup = async ({ groupId, name }) => {
@@ -300,8 +314,8 @@ const TutorDashboard = () => {
                 <Search className="h-[18px] w-[18px] flex-none" aria-hidden="true" />
                 <input id="stu-search" type="search" placeholder="Search students" aria-label="Search students" value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-[var(--ink)] placeholder:text-[var(--muted)] focus:ring-0" />
               </label>
-              <button type="button" className={secondaryButton} onClick={() => setAdding(true)} disabled={loading || !!loadError}>
-                <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" /> Add student
+              <button type="button" className={secondaryButton} onClick={() => setInvitingStudent(true)} disabled={loading || !!loadError}>
+                <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" /> Invite a student
               </button>
             </div>
           </div>
@@ -334,18 +348,19 @@ const TutorDashboard = () => {
           )}
 
           <div className="overflow-x-auto rounded-[18px] border border-[var(--line)] bg-[var(--surface)]">
-            <table className="w-full min-w-[860px] border-separate border-spacing-0 text-[15px]">
+            <table className="w-full min-w-[940px] border-separate border-spacing-0 text-[15px]">
               <thead>
                 <tr className="text-left text-[13px] font-semibold text-[var(--muted)] [&>th]:border-b [&>th]:border-[var(--line)] [&>th]:bg-[var(--surface-2)] [&>th]:px-3.5 [&>th]:py-3 [&>th]:font-semibold">
                   <th scope="col" className="w-[6%]">
                     <input type="checkbox" aria-label="Select all shown students" checked={allShownSelected} onChange={toggleAll} disabled={!shown.length} className="h-5 w-5 rounded text-[var(--accent)] focus:ring-[var(--accent)]" />
                   </th>
-                  <th scope="col" className="w-[29%]">Student</th>
-                  <th scope="col" className="w-[8%]">Grade</th>
-                  <th scope="col" className="w-[15%]">Group</th>
-                  <th scope="col" className="w-[13%]">Last active</th>
+                  <th scope="col" className="w-[27%]">Student</th>
+                  <th scope="col" className="w-[9%]">Status</th>
+                  <th scope="col" className="w-[7%]">Grade</th>
+                  <th scope="col" className="w-[13%]">Group</th>
+                  <th scope="col" className="w-[12%]">Last active</th>
                   <th scope="col" className="w-[10%]">Streak</th>
-                  <th scope="col" className="w-[13%]">Sessions joined</th>
+                  <th scope="col" className="w-[10%]">Sessions joined</th>
                   <th scope="col" className="w-[6%]"><span className="sr-only">Details</span></th>
                 </tr>
               </thead>
@@ -372,6 +387,8 @@ const TutorDashboard = () => {
                           </span>
                         </button>
                       </th>
+                      {/* This table lists only students with an active link. */}
+                      <td><LinkStatus status="active" /></td>
                       <td>{s.grade}</td>
                       <td>
                         {s.groups.length ? (
@@ -409,13 +426,15 @@ const TutorDashboard = () => {
             {!loading && shown.length === 0 && (
               <p className="m-0 px-4 py-6 text-[15px] text-[var(--muted)]">
                 {students.length === 0
-                  ? 'No students yet. Use Add student to invite one. They’re listed here once they accept.'
+                  ? 'No students yet. Invite one, and they’re listed here once they accept.'
                   : activeGroup && !query
                     ? 'No one is in this group yet. Select students under All students, then Add to group.'
                     : 'No students match.'}
               </p>
             )}
           </div>
+
+          {tab === 'all' && openInvites.length > 0 && <InviteList links={openInvites} />}
         </section>
       </main>
 
@@ -430,7 +449,7 @@ const TutorDashboard = () => {
           onClose={() => setInvite(null)}
         />
       )}
-      {adding && <AddStudentDialog onSubmit={addStudent} onClose={() => setAdding(false)} />}
+      {invitingStudent && <InviteStudentDialog onSubmit={inviteStudent} onClose={() => setInvitingStudent(false)} />}
       {grouping && <GroupDialog groups={groups} count={grouping.studentIds.length} onSubmit={saveGroup} onClose={() => setGrouping(null)} />}
       {panelStudent && (
         <StudentPanel

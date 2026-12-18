@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { useDispatch } from 'react-redux';
 import { loginSuccess, loginError } from '../reducers/authReducer';
 import { Eye, EyeOff, Mail, Lock, LogIn, ArrowLeft, Brain } from 'lucide-react';
@@ -10,6 +10,7 @@ const apiAuth = import.meta.env.VITE_AUTH_URL;
 
 function LoginPage() {
   const nav = useNavigate()
+  const { state: routeState } = useLocation() // { from }: where to go after logging in
   const dispatch = useDispatch();
 
   // Form state
@@ -81,7 +82,7 @@ function LoginPage() {
       const user = response.data;
 
       dispatch(loginSuccess(user));
-      nav('/dashboard')
+      nav(routeState?.from || '/dashboard')
 
     } catch (error) {
       setIsLoading(false)
@@ -200,7 +201,7 @@ function LoginPage() {
           </form>
 
           <p className="text-center mt-8 text-slate-400">
-            Don't have an account? <Link to="/signup" className="text-indigo-400 font-bold hover:text-indigo-300 transition-colors">Sign up for free</Link>
+            Don’t have an account? <Link to="/signup" state={routeState} className="text-indigo-400 font-bold hover:text-indigo-300 transition-colors">Sign up for free</Link>
           </p>
 
           <div className="mt-8 pt-8 border-t border-slate-800 text-center">

@@ -22,6 +22,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import DeleteConfirmationDialog from '../components/DeleteConfirmationDialog';
 import NotebookDialog from '../components/NotebookDialog';
 import SettingsPanel from '../components/SettingsPanel';
+import TeacherInvites from '../components/TeacherInvites';
 import { getSubjectIcon } from '../utils/subjectIcons';
 import { useDashboardStreak } from '../hooks/useDashboardStreak';
 import { useSessionInvites } from '../hooks/useSessionInvites';
@@ -385,6 +386,8 @@ const StudentDashboard = () => {
             </div>
           </div>
         </section>
+
+        <TeacherInvites />
 
         {/* Tutoring session invites (only when there are any) */}
         {(sessionInvites.invites.length > 0 || (sessionInvites.error && !sessionInvites.loading)) && (
