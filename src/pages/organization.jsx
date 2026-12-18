@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Moon, Sun, UserPlus } from 'lucide-react';
+import { ChevronLeft, FileUp, Moon, Sun, UserPlus } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { apiClient, errorMessage } from '../api/client';
+import { apiClient, errorMessage, fieldErrors } from '../api/client';
+import AddStudentDialog from '../components/tutor/AddStudentDialog';
+import ClassListDialog from '../components/tutor/ClassListDialog';
 import { ConfirmDialog, InviteMemberDialog } from '../components/tutor/MemberDialogs';
 import { ErrorText, secondaryButton, solidButton } from '../components/tutor/Modal';
 import { useOnReturn } from '../hooks/useOnReturn';
@@ -35,8 +37,9 @@ const confirmText = (action, { name, isMe, invited, organization }) => {
 };
 
 /**
- * An organization's members, for its admins. The server decides who is an
- * admin on every request; anyone else is sent back to the dashboard.
+ * An organization's members, and giving students to its teachers, for its
+ * admins. The server decides who is an admin on every request; anyone else is
+ * sent back to the dashboard.
  */
 const Organization = () => {
   const { organizationId } = useParams();
@@ -50,6 +53,7 @@ const Organization = () => {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [inviting, setInviting] = useState(false);
+  const [adding, setAdding] = useState(''); // 'student' or 'list' while adding students
   const [changing, setChanging] = useState(null); // { member, action: 'admin' | 'teacher' | 'remove' }
 
   const load = useCallback(async () => {
@@ -74,7 +78,9 @@ const Organization = () => {
       await request();
     } catch (err) {
       if (err.response) await load();
-      throw new Error(errorMessage(err, fallback));
+      const fields = fieldErrors(err);
+      const message = Object.keys(fields).length ? 'Some details need fixing.' : errorMessage(err, fallback);
+      throw Object.assign(new Error(message), { fields });
     }
     await load();
   };
@@ -83,6 +89,23 @@ const Organization = () => {
     await send(() => api.post(`${base}/members`, form), 'Couldn’t send the invite.');
     setInviting(false);
     setNotice('Invite sent');
+  };
+
+  const addStudent = async (student) => {
+    await send(() => api.post(`${base}/students`, student), 'Couldn’t add the student.');
+    setAdding('');
+    const teacher = organization.members.find((m) => m.email === student.teacher);
+    setNotice(`Added ${student.name.trim()}. ${nameOf(teacher)} can now send the invite.`);
+  };
+
+  const uploadClassList = async (contents) => {
+    let report;
+    await send(async () => {
+      // Set here because on Windows browsers may give a CSV file another type.
+      const { data } = await api.post(`${base}/class-list`, contents, { headers: { 'Content-Type': 'text/csv' } });
+      report = data;
+    }, 'Couldn’t upload the class list.');
+    return report;
   };
 
   const nameOf = (m) => m.tutor?.name || m.email;
@@ -160,11 +183,30 @@ const Organization = () => {
                 );
               })}
             </ul>
+
+            <section aria-labelledby="students-heading" className="mt-4 flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0 flex-[1_1_320px]">
+                <h2 id="students-heading" className="m-0 text-[22px] font-extrabold">Students</h2>
+                <p className="m-0 mt-1 text-[15px] text-[var(--muted)]">Give students to your teachers. Each teacher then sends their students an invite.</p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <button type="button" className={secondaryButton} onClick={() => setAdding('student')}>
+                  <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" /> Add a student
+                </button>
+                <button type="button" className={secondaryButton} onClick={() => setAdding('list')}>
+                  <FileUp className="h-[18px] w-[18px]" aria-hidden="true" /> Upload a class list
+                </button>
+              </div>
+            </section>
           </>
         )}
       </main>
 
       {inviting && <InviteMemberDialog onSubmit={invite} onClose={() => setInviting(false)} />}
+      {adding === 'student' && (
+        <AddStudentDialog teachers={organization.members.filter((m) => m.status === 'active' && m.tutor)} onSubmit={addStudent} onClose={() => setAdding('')} />
+      )}
+      {adding === 'list' && <ClassListDialog onUpload={uploadClassList} onClose={() => setAdding('')} />}
       {changing && (
         <ConfirmDialog
           {...confirmText(changing.action, {

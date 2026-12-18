@@ -111,12 +111,16 @@ const TutorDashboard = () => {
   }, [students, query, activeGroup]);
 
   // Links that aren't active. Ended ones stay on the server, so show only the
-  // latest for each email (links come newest first).
+  // latest for each email (links come newest first). Students from an
+  // organization are separate from the tutor's own.
   const openInvites = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const latest = new Map();
-    links.forEach((l) => { if (!latest.has(l.email)) latest.set(l.email, l); });
-    return [...latest.values()].filter((l) => l.status !== 'active' && l.email.includes(needle));
+    links.forEach((l) => {
+      const key = `${l.organization?.id || ''} ${l.email}`;
+      if (!latest.has(key)) latest.set(key, l);
+    });
+    return [...latest.values()].filter((l) => l.status !== 'active' && `${l.listedName || ''} ${l.email}`.toLowerCase().includes(needle));
   }, [links, query]);
 
   const allShownSelected = shown.length > 0 && shown.every((s) => selected.includes(String(s.id)));
@@ -167,9 +171,9 @@ const TutorDashboard = () => {
     await load();
   };
 
-  const resendInvite = async (id) => {
+  const sendLinkInvite = async (id, action) => {
     try {
-      const { data: sent } = await call(() => api.post(`/tutorPortal/links/${id}/resend`), 'Couldn’t send the invite.');
+      const { data: sent } = await call(() => api.post(`/tutorPortal/links/${id}/${action}`), 'Couldn’t send the invite.');
       return sent.msg;
     } finally {
       await load(); // new dates, or a status that changed meanwhile
@@ -487,7 +491,7 @@ const TutorDashboard = () => {
             )}
           </div>
 
-          {tab === 'all' && openInvites.length > 0 && <InviteList links={openInvites} canResend={!frozen} onResend={resendInvite} />}
+          {tab === 'all' && openInvites.length > 0 && <InviteList links={openInvites} canSend={!frozen} onSend={sendLinkInvite} />}
         </section>
       </main>
 

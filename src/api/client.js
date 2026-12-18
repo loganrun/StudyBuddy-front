@@ -24,7 +24,7 @@ export const fieldErrors = (err) => {
   const list = err?.response?.data?.errors;
   if (!Array.isArray(list)) return {};
   // Keep the first message for each field.
-  return list.reduce((byField, { path, msg }) => ({ [path]: msg, ...byField }), {});
+  return list.reduce((byField, { path, field, msg }) => ({ [path ?? field]: msg, ...byField }), {});
 };
 
 /** A message to show the user for a failed request. */

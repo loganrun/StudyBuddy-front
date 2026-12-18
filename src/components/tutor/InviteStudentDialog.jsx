@@ -1,14 +1,9 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import { useSubjects } from '../../hooks/useSubjects';
 import { useSubmit } from '../../hooks/useSubmit';
 import { sessionTime } from '../../utils/dates';
 import Modal, { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from './Modal';
-
-const chip = (on) =>
-  `h-10 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
-    on ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--hover)]'
-  }`;
+import SubjectPicker from './SubjectPicker';
 
 // What the tutor can still send. The server has the final say when they do.
 const allowanceText = ({ remaining, perDay, leftToday, maxPending, availableAt }) => {
@@ -26,20 +21,13 @@ const allowanceText = ({ remaining, perDay, leftToday, maxPending, availableAt }
  */
 const InviteStudentDialog = ({ allowance, onSubmit, onClose }) => {
   const [email, setEmail] = useState('');
-  const [all, setAll] = useState(false);
-  const [chosen, setChosen] = useState([]);
-  const { subjects, loading, error: subjectsError, retry } = useSubjects();
+  const [subjects, setSubjects] = useState(null); // null until picked, [] for all
   const { busy, error, setError, run } = useSubmit(onSubmit);
-
-  const toggle = (subject) => {
-    setAll(false);
-    setChosen((list) => (list.includes(subject) ? list.filter((s) => s !== subject) : [...list, subject]));
-  };
 
   const submit = (e) => {
     const problem = !email.trim().includes('@')
       ? 'Enter the student’s email address.'
-      : !all && !chosen.length
+      : !subjects
         ? 'Choose at least one subject, or all subjects.'
         : '';
     if (problem) {
@@ -47,7 +35,7 @@ const InviteStudentDialog = ({ allowance, onSubmit, onClose }) => {
       setError(problem);
       return;
     }
-    run(e, { email: email.trim(), subjects: all ? [] : chosen });
+    run(e, { email: email.trim(), subjects });
   };
 
   return (
@@ -58,21 +46,7 @@ const InviteStudentDialog = ({ allowance, onSubmit, onClose }) => {
           <label className={labelClass} htmlFor="invite-email">Student email</label>
           <input id="invite-email" type="email" autoComplete="off" className={fieldClass} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="student@example.com" />
         </div>
-        <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className={labelClass}>Subjects you’ll see</legend>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={all} className={chip(all)} onClick={() => { setAll(!all); setChosen([]); }}>All subjects</button>
-            {subjects.map((s) => (
-              <button key={s} type="button" aria-pressed={chosen.includes(s)} className={chip(chosen.includes(s))} onClick={() => toggle(s)}>{s}</button>
-            ))}
-          </div>
-          {loading && <p className="m-0 mt-2 text-sm text-[var(--muted)]">Loading subjects…</p>}
-          {subjectsError && (
-            <p role="alert" className="m-0 mt-2 text-sm text-[var(--danger)]">
-              {subjectsError} <button type="button" className="font-semibold underline" onClick={retry}>Try again</button>
-            </p>
-          )}
-        </fieldset>
+        <SubjectPicker legend="Subjects you’ll see" value={subjects} onChange={setSubjects} />
         {/* With nothing left, a refusal below says the same. */}
         {(allowance.remaining > 0 || !error) && <p className="m-0 text-sm text-[var(--muted)]">{allowanceText(allowance)}</p>}
         <ErrorText>{error}</ErrorText>

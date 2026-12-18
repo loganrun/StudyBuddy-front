@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
+import PropTypes from 'prop-types';
 import { X } from 'lucide-react';
 import { iconButton } from '../../theme/appTheme';
 
 /**
  * Centered dialog, or a right-hand side panel with `side`. Closes on Escape
- * and on a click outside, and moves focus into the dialog when it opens.
+ * and on a click outside, and moves focus into the dialog when it opens. It is
+ * centered with auto margins, so the top of a tall one can be scrolled to.
  */
 const Modal = ({ title, labelId, onClose, side = false, wide = false, children }) => {
   const boxRef = useRef(null);
@@ -26,7 +28,7 @@ const Modal = ({ title, labelId, onClose, side = false, wide = false, children }
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex bg-[var(--overlay)] ${side ? 'justify-end' : 'items-start justify-center overflow-y-auto p-4 sm:items-center'}`}
+      className={`fixed inset-0 z-50 flex bg-[var(--overlay)] ${side ? 'justify-end' : 'items-start justify-center overflow-y-auto p-4'}`}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -38,7 +40,7 @@ const Modal = ({ title, labelId, onClose, side = false, wide = false, children }
         className={
           side
             ? 'flex h-full w-full max-w-[460px] flex-col gap-5 overflow-y-auto [&>*]:shrink-0 border-l border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--ink)] outline-none sm:p-6'
-            : `flex w-full ${wide ? 'max-w-[560px]' : 'max-w-[460px]'} flex-col gap-4 [&>*]:shrink-0 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--ink)] outline-none sm:p-6`
+            : `flex w-full sm:my-auto ${wide ? 'max-w-[560px]' : 'max-w-[460px]'} flex-col gap-4 [&>*]:shrink-0 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--ink)] outline-none sm:p-6`
         }
       >
         <div className="flex items-start justify-between gap-3">
@@ -51,6 +53,15 @@ const Modal = ({ title, labelId, onClose, side = false, wide = false, children }
       </div>
     </div>
   );
+};
+
+Modal.propTypes = {
+  title: PropTypes.node.isRequired,
+  labelId: PropTypes.string.isRequired,
+  onClose: PropTypes.func.isRequired,
+  side: PropTypes.bool,
+  wide: PropTypes.bool,
+  children: PropTypes.node,
 };
 
 export default Modal;
@@ -67,3 +78,4 @@ export const solidButton =
   'transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50';
 export const ErrorText = ({ children }) =>
   children ? <p role="alert" className="m-0 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm font-medium text-[var(--danger)]">{children}</p> : null;
+ErrorText.propTypes = { children: PropTypes.node };

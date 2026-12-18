@@ -5,6 +5,12 @@ export const BIRTH_MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ].map((name, i) => ({ value: String(i + 1), name }));
 
+/** Messages by field for someone entering another person's birth date. */
+export const BIRTH_DATE_PROBLEMS = {
+  birthMonth: 'Enter the student’s birth month.',
+  birthYear: 'Enter a valid birth year for the student.',
+};
+
 const OLDEST = 120; // the server accepts birth years up to this many years ago
 
 /** This year back to the oldest accepted year. */
