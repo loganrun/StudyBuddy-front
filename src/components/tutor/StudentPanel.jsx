@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
+import LinkSubjects from './LinkSubjects';
 import Modal, { ErrorText, solidButton } from './Modal';
 import { daysAgo, describeDays, shortDate } from '../../utils/dates';
 
@@ -16,11 +18,15 @@ const Section = ({ title, empty, children }) => (
   </section>
 );
 
+Stat.propTypes = { value: PropTypes.string.isRequired, label: PropTypes.string.isRequired };
+Section.propTypes = { title: PropTypes.string.isRequired, empty: PropTypes.string.isRequired, children: PropTypes.node };
+
 const rowClass = 'flex items-center gap-2.5 border-b border-[var(--line)] py-2.5 text-[15px] last:border-b-0';
 
 /**
  * Side panel with one student's activity. Loads the details with `load(id)`.
- * Shows titles and dates only, never chat or homework content.
+ * Shows titles and dates only, never chat or homework content, and only in the
+ * link's subjects: the server leaves out everything else.
  */
 const StudentPanel = ({ student, load, onInvite, onRemove, onClose }) => {
   const [detail, setDetail] = useState(null);
@@ -38,6 +44,16 @@ const StudentPanel = ({ student, load, onInvite, onRemove, onClose }) => {
       .catch((err) => live && setError(err.message));
     return () => { live = false; };
   }, [student.id, load]);
+
+  // Load again without clearing the panel, after the subjects changed.
+  const refresh = useCallback(async () => {
+    try {
+      setDetail(await load(student.id));
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [load, student.id]);
 
   const remove = async () => {
     setRemoving(true);
@@ -69,7 +85,8 @@ const StudentPanel = ({ student, load, onInvite, onRemove, onClose }) => {
       {!detail && !error && <p className="m-0 text-sm text-[var(--muted)]">Loading…</p>}
       {detail && (
         <>
-          <Section title="Notebooks" empty="No notebooks yet.">
+          <LinkSubjects link={detail.link} studentName={student.firstName} onChanged={refresh} />
+          <Section title="Notebooks" empty={detail.link.subjects.length ? 'No notebooks in these subjects yet.' : 'No notebooks yet.'}>
             {detail.notebookList.length > 0 && (
               <ul className="m-0 list-none p-0">
                 {detail.notebookList.map((nb) => (
@@ -131,6 +148,25 @@ const StudentPanel = ({ student, load, onInvite, onRemove, onClose }) => {
       </div>
     </Modal>
   );
+};
+
+StudentPanel.propTypes = {
+  student: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    firstName: PropTypes.string.isRequired,
+    lastName: PropTypes.string.isRequired,
+    email: PropTypes.string.isRequired,
+    grade: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    groups: PropTypes.arrayOf(PropTypes.string).isRequired,
+    currentStreak: PropTypes.number.isRequired,
+    lastActive: PropTypes.string,
+    sessionsInvited: PropTypes.number.isRequired,
+    sessionsJoined: PropTypes.number.isRequired,
+  }).isRequired,
+  load: PropTypes.func.isRequired,
+  onInvite: PropTypes.func.isRequired,
+  onRemove: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
 };
 
 export default StudentPanel;

@@ -3,6 +3,7 @@ import { ChevronLeft, GraduationCap, Moon, Sun } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { apiClient, errorMessage } from '../api/client';
+import SubjectRequest from '../components/SubjectRequest';
 import Modal, { ErrorText, secondaryButton } from '../components/tutor/Modal';
 import { useOnReturn } from '../hooks/useOnReturn';
 import { useSubmit } from '../hooks/useSubmit';
@@ -45,6 +46,11 @@ const Teachers = () => {
     setNotice(`${teacher.tutor.name} can no longer see your activity.`);
     await load();
   });
+
+  const onRequestAnswered = async (message) => {
+    await load();
+    setNotice(message);
+  };
 
   const askRemove = (teacher) => {
     setNotice('');
@@ -103,6 +109,7 @@ const Teachers = () => {
                     <dd className="m-0 font-semibold">{shortDate(t.connectedAt)}</dd>
                   </div>
                 </dl>
+                {t.pendingSubjects.length > 0 && <SubjectRequest teacher={t} onAnswered={onRequestAnswered} />}
                 <button type="button" className="mt-auto h-11 self-start px-1 text-[15px] font-semibold text-[var(--danger)]" onClick={() => askRemove(t)} aria-label={`Remove ${t.tutor.name}`}>
                   Remove teacher
                 </button>
