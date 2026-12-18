@@ -11,6 +11,7 @@ import Dashboard from './pages/dashboard'
 import Study from './pages/study'
 import Teachers from './pages/teachers'
 import TutorDashboard from './pages/tutorDashboard'
+import Organization from './pages/organization'
 import JoinSession from './pages/joinSession'
 import VoiceAgent from './pages/voiceAgent'
 import ConfirmEmail from './pages/confirmEmail'
@@ -59,6 +60,7 @@ function App() {
           {/* <Route path="dashboard" element={<TeacherDashboard />} /> */}
 
           <Route path="tutordashboard" element={<TutorDashboard />} />
+          <Route path="organization/:organizationId" element={<Organization />} />
           <Route path="/voiceagent" element={<VoiceAgent />} />
         </Route>
       </Routes>

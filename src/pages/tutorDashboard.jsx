@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Brain, CalendarPlus, ChevronRight, Flame, LogOut, Moon, Search, Sun, UserPlus, Video } from 'lucide-react';
+import { Brain, Building2, CalendarPlus, ChevronRight, Flame, LogOut, Moon, Search, Sun, UserPlus, Video } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { logoutSuccess } from '../reducers/tutorauthReducer';
 import { apiClient, errorMessage } from '../api/client';
 import { useOnReturn } from '../hooks/useOnReturn';
+import { useOrganizations } from '../hooks/useOrganizations';
 import { useRealtime } from '../hooks/useRealtime';
 import { THEMES, iconButton, useDarkMode } from '../theme/appTheme';
 import { daysAgo, describeDays, sessionTime } from '../utils/dates';
@@ -13,6 +14,7 @@ import InviteDialog from '../components/tutor/InviteDialog';
 import InviteList from '../components/tutor/InviteList';
 import InviteStudentDialog from '../components/tutor/InviteStudentDialog';
 import LinkStatus from '../components/tutor/LinkStatus';
+import OrganizationInvites from '../components/tutor/OrganizationInvites';
 import StudentPanel from '../components/tutor/StudentPanel';
 import { GroupDialog } from '../components/tutor/RosterDialogs';
 import { ErrorText, secondaryButton, solidButton } from '../components/tutor/Modal';
@@ -31,6 +33,7 @@ const TutorDashboard = () => {
   const api = useMemo(() => apiClient(token), [token]);
 
   const [darkMode, setDarkMode] = useDarkMode();
+  const { organizations, invites: organizationInvites, error: organizationsError, reload: reloadOrganizations } = useOrganizations();
   const [data, setData] = useState({ students: [], links: [], groups: [], sessions: [], invites: null });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -219,6 +222,11 @@ const TutorDashboard = () => {
     await load();
   };
 
+  const onOrganizationAnswered = async (message) => {
+    await Promise.all([reloadOrganizations(), load()]); // joining can raise the invite limits
+    setNotice(message);
+  };
+
   const logout = () => {
     dispatch(logoutSuccess());
     navigate('/');
@@ -250,7 +258,12 @@ const TutorDashboard = () => {
             <span className="text-xl font-extrabold tracking-tight">Study Buddy</span>
             <span className="inline-flex h-[26px] items-center rounded-full bg-[var(--accent-soft)] px-2.5 text-[13px] font-semibold text-[var(--accent-ink)]">Tutor</span>
           </div>
-          <nav aria-label="Account" className="flex items-center gap-2">
+          <nav aria-label="Account" className="flex flex-wrap items-center gap-2">
+            {organizations.filter((o) => o.role === 'admin').map((o) => (
+              <Link key={o.id} to={`/organization/${o.id}`} className={`${secondaryButton} no-underline`}>
+                <Building2 className="h-[18px] w-[18px]" aria-hidden="true" /> {o.name}
+              </Link>
+            ))}
             <button type="button" className={iconButton} onClick={() => setDarkMode((d) => !d)} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
               {darkMode ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
             </button>
@@ -263,6 +276,7 @@ const TutorDashboard = () => {
 
       <main className="mx-auto flex max-w-[1280px] flex-col gap-9 px-4 pb-14 pt-8 sm:px-6">
         <ConfirmEmailBanner />
+        <OrganizationInvites invites={organizationInvites} onAnswered={onOrganizationAnswered} />
 
         <section className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -283,6 +297,7 @@ const TutorDashboard = () => {
         </section>
 
         <ErrorText>{loadError}</ErrorText>
+        {!loadError && <ErrorText>{organizationsError}</ErrorText>}
         {notice && (
           <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-[var(--accent-soft)] px-4 py-2.5 text-[15px] text-[var(--accent-ink)]">
             <span>{notice}</span>
