@@ -71,7 +71,7 @@ const Invite = () => {
   } else if (error) {
     content = (
       <div className={cardClass} role="alert">
-        <h1 className={titleClass}>Can’t show this invite</h1>
+        <h1 className={titleClass}>{error.code === 'invite_expired' ? 'This invite has expired' : 'Can’t show this invite'}</h1>
         <p className="m-0 text-[15px] text-[var(--muted)]">{error.message}</p>
         <div className="flex flex-wrap justify-center gap-2.5">
           {!error.code && <button type="button" className={secondaryButton} onClick={load}>Try again</button>}

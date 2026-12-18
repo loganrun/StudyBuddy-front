@@ -143,6 +143,15 @@ const TutorDashboard = () => {
     await load();
   };
 
+  const resendInvite = async (id) => {
+    try {
+      const { data: sent } = await call(() => api.post(`/tutorPortal/links/${id}/resend`), 'Couldn’t send the invite.');
+      return sent.msg;
+    } finally {
+      await load(); // new dates, or a status that changed meanwhile
+    }
+  };
+
   const saveGroup = async ({ groupId, name }) => {
     const ids = grouping.studentIds;
     if (name) {
@@ -434,7 +443,7 @@ const TutorDashboard = () => {
             )}
           </div>
 
-          {tab === 'all' && openInvites.length > 0 && <InviteList links={openInvites} />}
+          {tab === 'all' && openInvites.length > 0 && <InviteList links={openInvites} onResend={resendInvite} />}
         </section>
       </main>
 
