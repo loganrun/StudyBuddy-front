@@ -3,8 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { apiClient, errorMessage } from '../api/client';
 import ParentLinkCard from '../components/ParentLinkCard';
 import { ErrorText, secondaryButton, solidButton } from '../components/tutor/Modal';
-
-const INCOMPLETE = { code: 'invalid', message: 'This link isn’t complete. Open it again from your email.' };
+import { INCOMPLETE_LINK } from '../utils/parentLink';
 
 /**
  * Opened from the approval email to a parent, without a login:
@@ -28,7 +27,7 @@ const ParentApproval = () => {
   const load = useCallback(async () => {
     setLinkError(null);
     if (!token) {
-      setLinkError(INCOMPLETE);
+      setLinkError(INCOMPLETE_LINK);
       return;
     }
     try {

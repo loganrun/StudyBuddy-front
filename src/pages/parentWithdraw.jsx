@@ -3,8 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { apiClient, errorMessage } from '../api/client';
 import ParentLinkCard from '../components/ParentLinkCard';
 import { ErrorText, solidButton } from '../components/tutor/Modal';
-
-const INCOMPLETE = { code: 'invalid', message: 'This link isn’t complete. Open it again from your email.' };
+import { INCOMPLETE_LINK } from '../utils/parentLink';
 
 /**
  * Opened from the email confirming a parent's approval, without a login:
@@ -13,7 +12,7 @@ const INCOMPLETE = { code: 'invalid', message: 'This link isn’t complete. Open
 const ParentWithdraw = () => {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
-  const [linkError, setLinkError] = useState(token ? null : INCOMPLETE);
+  const [linkError, setLinkError] = useState(token ? null : INCOMPLETE_LINK);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [name, setName] = useState(''); // the student's, once withdrawn
