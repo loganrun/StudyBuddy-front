@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import axios from 'axios';
 
 const updateActivities = import.meta.env.VITE_UPDATE_ACTIVITIES;
@@ -17,6 +18,7 @@ const DAY = 1000 * 60 * 60 * 24;
  * - listen: also count a 'studyActivityDetected' window event.
  */
 export function useStudyStreak({ path, current = 0, longest = 0, lastStudyDate = null, delay = 3000, listen = false }) {
+  const token = useSelector((state) => state.auth.user?.token);
   const [streak, setStreak] = useState({ current: current || 0, longest: longest || 0, lastStudyDate });
 
   useEffect(() => {
@@ -47,7 +49,11 @@ export function useStudyStreak({ path, current = 0, longest = 0, lastStudyDate =
 
       setStreak({ current: next, longest: best, lastStudyDate: today });
       try {
-        await axios.put(`${updateActivities}/${path}`, { current: next, longest: best, lastStudyDate: today });
+        await axios.put(
+          `${updateActivities}/${path}`,
+          { current: next, longest: best, lastStudyDate: today },
+          { headers: token ? { 'x-auth-token': token } : {} }
+        );
       } catch (error) {
         console.error('Error updating streak:', error.response?.data || error.message);
       }
@@ -59,7 +65,7 @@ export function useStudyStreak({ path, current = 0, longest = 0, lastStudyDate =
       clearTimeout(timer);
       if (listen) window.removeEventListener('studyActivityDetected', update);
     };
-  }, [path, streak, delay, listen]);
+  }, [path, streak, delay, listen, token]);
 
   return streak;
 }
