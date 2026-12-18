@@ -48,6 +48,11 @@ const TutorDashboard = () => {
     try {
       const { data: overview } = await api.get('/tutorPortal/overview');
       setData(overview);
+      // Only active students can be picked: drop any whose link has ended.
+      const active = new Set(overview.students.map((s) => String(s.id)));
+      const stillActive = (ids) => ids.filter((id) => active.has(id));
+      setSelected(stillActive);
+      setGrouping((g) => g && { studentIds: stillActive(g.studentIds) });
       setLoadError('');
     } catch (err) {
       setLoadError(errorMessage(err, 'Couldn’t load your students.'));
@@ -71,6 +76,19 @@ const TutorDashboard = () => {
       return await fn();
     } catch (err) {
       throw new Error(errorMessage(err, fallback));
+    }
+  };
+
+  // For requests that name students or groups. A refusal can mean a student's
+  // link ended while the page was open, so load the lists again.
+  const callWithPicks = async (fn, fallback) => {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err.response) await load();
+      throw new Error(err.response?.data?.code === 'students_not_linked'
+        ? 'Some of these students are no longer connected to you. Check who’s picked and try again.'
+        : errorMessage(err, fallback));
     }
   };
 
@@ -110,7 +128,7 @@ const TutorDashboard = () => {
     });
 
   const createSession = async (form) => {
-    const session = await call(() => api.post('/tutorPortal/sessions', form).then((r) => r.data), 'Couldn’t create the session.');
+    const session = await callWithPicks(() => api.post('/tutorPortal/sessions', form).then((r) => r.data), 'Couldn’t create the session.');
     setInvite(null);
     setSelected([]);
     if (session.status === 'live') return enterRoom(session);
@@ -155,10 +173,10 @@ const TutorDashboard = () => {
   const saveGroup = async ({ groupId, name }) => {
     const ids = grouping.studentIds;
     if (name) {
-      const group = await call(() => api.post('/tutorPortal/groups', { name, studentIds: ids }).then((r) => r.data), 'Couldn’t create the group.');
+      const group = await callWithPicks(() => api.post('/tutorPortal/groups', { name, studentIds: ids }).then((r) => r.data), 'Couldn’t create the group.');
       setTab(String(group.id));
     } else {
-      await call(() => api.patch(`/tutorPortal/groups/${groupId}`, { add: ids }), 'Couldn’t update the group.');
+      await callWithPicks(() => api.patch(`/tutorPortal/groups/${groupId}`, { add: ids }), 'Couldn’t update the group.');
     }
     setGrouping(null);
     setSelected([]);

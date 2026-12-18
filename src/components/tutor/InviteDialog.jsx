@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import PropTypes from 'prop-types';
 import Modal, { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from './Modal';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -15,17 +16,21 @@ const nextHour = () => {
 /**
  * Invite students and groups to a live session, now or scheduled.
  * `onSubmit({ mode, title, startsAt, durationMin, studentIds, groupIds })`
- * returns a promise; a rejected one shows its message.
+ * returns a promise; a rejected one shows its message. `students` and `groups`
+ * can change while this is open: picks that are no longer listed don't count.
  */
 const InviteDialog = ({ students, groups, initialMode = 'now', initialStudentIds = [], initialGroupIds = [], onSubmit, onClose }) => {
   const [mode, setMode] = useState(initialMode);
   const [title, setTitle] = useState('');
   const [{ date, time }, setWhen] = useState(nextHour);
   const [duration, setDuration] = useState(45);
-  const [studentIds, setStudentIds] = useState(initialStudentIds.map(String));
-  const [groupIds, setGroupIds] = useState(initialGroupIds.map(String));
+  const [pickedStudents, setStudentIds] = useState(initialStudentIds.map(String));
+  const [pickedGroups, setGroupIds] = useState(initialGroupIds.map(String));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  const studentIds = useMemo(() => students.map((s) => String(s.id)).filter((id) => pickedStudents.includes(id)), [students, pickedStudents]);
+  const groupIds = useMemo(() => groups.map((g) => String(g.id)).filter((id) => pickedGroups.includes(id)), [groups, pickedGroups]);
 
   const reach = useMemo(() => {
     const ids = new Set(studentIds);
@@ -103,7 +108,7 @@ const InviteDialog = ({ students, groups, initialMode = 'now', initialStudentIds
         <fieldset className="m-0 min-w-0 border-0 p-0">
           <legend className={labelClass}>Who to invite</legend>
           {students.length === 0 ? (
-            <p className="m-0 text-sm text-[var(--muted)]">Add students first, then you can invite them.</p>
+            <p className="m-0 text-sm text-[var(--muted)]">You aren’t connected to any students yet. Once a student accepts your invite, you can pick them here.</p>
           ) : (
             <div className="flex max-h-60 flex-wrap gap-2 overflow-y-auto">
               {groups.map((g) => (
@@ -138,6 +143,25 @@ const InviteDialog = ({ students, groups, initialMode = 'now', initialStudentIds
       </form>
     </Modal>
   );
+};
+
+const id = PropTypes.string;
+InviteDialog.propTypes = {
+  students: PropTypes.arrayOf(PropTypes.shape({
+    id: id.isRequired,
+    firstName: PropTypes.string,
+    lastName: PropTypes.string,
+  })).isRequired, // active links only
+  groups: PropTypes.arrayOf(PropTypes.shape({
+    id: id.isRequired,
+    name: PropTypes.string.isRequired,
+    students: PropTypes.arrayOf(id).isRequired,
+  })).isRequired,
+  initialMode: PropTypes.oneOf(['now', 'schedule']),
+  initialStudentIds: PropTypes.arrayOf(id),
+  initialGroupIds: PropTypes.arrayOf(id),
+  onSubmit: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
 };
 
 export default InviteDialog;

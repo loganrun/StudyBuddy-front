@@ -11,7 +11,8 @@ export const GroupDialog = ({ groups, count, onSubmit, onClose }) => {
   const [choice, setChoice] = useState(groups.length && count ? String(groups[0].id) : 'new');
   const [name, setName] = useState('');
   const { busy, error, setError, run } = useSubmit(onSubmit);
-  const isNew = choice === 'new';
+  // The students or the group can disappear while this is open.
+  const isNew = !count || !groups.some((g) => String(g.id) === choice);
 
   return (
     <Modal title={count ? `Add ${count === 1 ? '1 student' : `${count} students`} to a group` : 'New group'} labelId="group-title" onClose={onClose}>
@@ -28,7 +29,7 @@ export const GroupDialog = ({ groups, count, onSubmit, onClose }) => {
         {count > 0 && groups.length > 0 && (
           <div>
             <label className={labelClass} htmlFor="grp-choice">Group</label>
-            <select id="grp-choice" className={fieldClass} value={choice} onChange={(e) => setChoice(e.target.value)}>
+            <select id="grp-choice" className={fieldClass} value={isNew ? 'new' : choice} onChange={(e) => setChoice(e.target.value)}>
               {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               <option value="new">New group…</option>
             </select>
