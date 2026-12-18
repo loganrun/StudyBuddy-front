@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, GraduationCap, Moon, Sun } from 'lucide-react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { apiClient, errorMessage } from '../api/client';
+import EndedTeachers from '../components/EndedTeachers';
 import SubjectRequest from '../components/SubjectRequest';
 import Modal, { ErrorText, secondaryButton } from '../components/tutor/Modal';
 import { useOnReturn } from '../hooks/useOnReturn';
 import { useSubmit } from '../hooks/useSubmit';
+import { accountFlagsChanged } from '../reducers/authReducer';
 import { THEMES, iconButton, useDarkMode } from '../theme/appTheme';
 import { shortDate } from '../utils/dates';
 
@@ -14,10 +16,13 @@ const dangerButton = 'h-11 rounded-xl bg-[var(--danger)] px-4 text-[15px] font-s
 
 /** "My teachers": who can see the student's activity, with a way to remove each. */
 const Teachers = () => {
+  const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.user?.token);
+  const under13 = useSelector((state) => state.auth.user?.payload?.user?.under13);
   const api = useMemo(() => apiClient(token), [token]);
   const [darkMode, setDarkMode] = useDarkMode();
   const [teachers, setTeachers] = useState(null); // null until loaded
+  const [ended, setEnded] = useState([]); // connections their organization ended lately
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [removing, setRemoving] = useState(null); // the teacher being confirmed
@@ -26,6 +31,7 @@ const Teachers = () => {
     try {
       const { data } = await api.get('/teachers');
       setTeachers(data.teachers);
+      setEnded(data.ended || []);
       setError('');
     } catch (err) {
       setError(errorMessage(err, 'Couldn’t load your teachers.'));
@@ -34,6 +40,10 @@ const Teachers = () => {
 
   useEffect(() => { load(); }, [load]);
   useOnReturn(load);
+
+  // An under-13 whose school gave the consent needs a teacher from that school.
+  const mayLock = (teacher) =>
+    under13 && teacher.organization && !teachers.some((t) => t.id !== teacher.id && t.organization?.id === teacher.organization.id);
 
   const { busy, error: removeError, setError: setRemoveError, run } = useSubmit(async (teacher) => {
     try {
@@ -45,6 +55,10 @@ const Teachers = () => {
     setRemoving(null);
     setNotice(`${teacher.tutor.name} can no longer see your activity.`);
     await load();
+    if (mayLock(teacher)) {
+      // If it did lock, this shows the locked screen. If not known, the server still refuses changes.
+      await api.get('/auth').then(({ data }) => dispatch(accountFlagsChanged(data))).catch(() => {});
+    }
   });
 
   const onRequestAnswered = async (message) => {
@@ -80,6 +94,7 @@ const Teachers = () => {
         </div>
 
         <ErrorText>{error}</ErrorText>
+        <EndedTeachers ended={ended} />
         {notice && <p role="status" className="m-0 rounded-xl bg-[var(--accent-soft)] px-4 py-2.5 text-[15px] text-[var(--accent-ink)]">{notice}</p>}
 
         {!teachers && !error && <p className="m-0 text-[var(--muted)]">Loading…</p>}
@@ -124,6 +139,11 @@ const Teachers = () => {
           <p className="m-0 text-[15px]">
             They’ll stop seeing your activity right away, and you’ll leave any live sessions they’ve planned with you. Your notebooks aren’t affected. They can send you a new invite later.
           </p>
+          {mayLock(removing) && (
+            <p className="m-0 rounded-xl bg-[var(--flame-soft)] px-4 py-3 text-[15px] text-[var(--flame-ink)]">
+              If you joined through {removing.organization.name}, your account will lock until a parent approves it.
+            </p>
+          )}
           <ErrorText>{removeError}</ErrorText>
           <div className="flex justify-end gap-2.5">
             <button type="button" className={secondaryButton} onClick={() => setRemoving(null)}>Keep</button>

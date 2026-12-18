@@ -5,6 +5,7 @@ import { apiClient, errorMessage, fieldErrors } from '../../api/client';
 import { accountFlagsChanged, logoutSuccess } from '../../reducers/authReducer';
 import { shortDate } from '../../utils/dates';
 import PublicPage from '../PublicPage';
+import TeacherNotices from '../TeacherNotices';
 import { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from '../tutor/Modal';
 import LockedNotebooks from './LockedNotebooks';
 
@@ -134,6 +135,9 @@ const LockedAccount = () => {
             <p className="m-0 text-[15px] text-[var(--muted)]">{body}</p>
           )}
         </div>
+
+        {/* Losing a school's teacher can be why the account is locked. */}
+        <TeacherNotices endedOnly />
 
         <div className="flex flex-col items-start gap-3 rounded-xl bg-[var(--flame-soft)] px-4 py-3 text-[15px] text-[var(--flame-ink)]">
           <p className="m-0"><strong>Your account is locked until a parent approves it.</strong> {deletion}</p>

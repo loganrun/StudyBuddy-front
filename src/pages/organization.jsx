@@ -7,21 +7,27 @@ import AddStudentDialog from '../components/tutor/AddStudentDialog';
 import ClassListDialog from '../components/tutor/ClassListDialog';
 import { ConfirmDialog, InviteMemberDialog } from '../components/tutor/MemberDialogs';
 import { ErrorText, secondaryButton, solidButton } from '../components/tutor/Modal';
+import MoveStudentDialog from '../components/tutor/MoveStudentDialog';
+import OrganizationStudents from '../components/tutor/OrganizationStudents';
 import { useOnReturn } from '../hooks/useOnReturn';
 import { THEMES, iconButton, useDarkMode } from '../theme/appTheme';
 import { shortDate } from '../utils/dates';
 
 const pillClass = 'inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold';
 
+const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
+
 // What the confirmation says for each change to a member.
-const confirmText = (action, { name, isMe, invited, organization }) => {
+const confirmText = (action, { name, isMe, invited, organization, students }) => {
   if (action === 'remove' && invited) {
     return { title: `Cancel the invite to ${name}?`, body: 'They won’t be able to join with it. You can invite them again later.', confirmLabel: 'Cancel invite', danger: true };
   }
   if (action === 'remove') {
+    const theirs = students ? `the ${plural(students, 'student')}` : 'any students';
+    const moveFirst = students ? ', and can’t accept an invite from another teacher until then. To avoid that, go back and move the students first' : '';
     return {
       title: isMe ? `Leave ${organization}?` : `Remove ${name}?`,
-      body: `${isMe ? 'You' : 'They'} will lose access right away to the students ${organization} gave ${isMe ? 'you' : 'them'}. Under-13s who joined through ${organization} and have no other teacher there will be locked until a parent approves their account. ${isMe ? 'Your' : 'Their'} own students aren’t affected.`,
+      body: `${isMe ? 'You' : name} will lose access right away to ${theirs} ${organization} gave ${isMe ? 'you' : 'them'}. Under-13s who joined through ${organization} and have no other teacher there will be locked until a parent approves their account${moveFirst}. ${isMe ? 'Your own students aren’t' : `Students ${name} invited without ${organization} aren’t`} affected.`,
       confirmLabel: isMe ? 'Yes, leave' : 'Yes, remove',
       danger: true,
     };
@@ -36,8 +42,17 @@ const confirmText = (action, { name, isMe, invited, organization }) => {
   };
 };
 
+const removeStudentText = ({ name, status, teacher }, organization) => ({
+  title: `Remove ${name} from ${teacher.name}?`,
+  body: status === 'active'
+    ? `${teacher.name} loses access to this student right away, and the student is told by email. If the student is under 13, joined through ${organization} and has no other teacher there, their account will be locked until a parent approves it.`
+    : 'They’ll leave this teacher’s list, and any invite already sent stops working. To correct a student’s details, remove them and add them again.',
+  confirmLabel: 'Yes, remove',
+  danger: true,
+});
+
 /**
- * An organization's members, and giving students to its teachers, for its
+ * An organization's members, and the students it gave to its teachers, for its
  * admins. The server decides who is an admin on every request; anyone else is
  * sent back to the dashboard.
  */
@@ -54,12 +69,16 @@ const Organization = () => {
   const [notice, setNotice] = useState('');
   const [inviting, setInviting] = useState(false);
   const [adding, setAdding] = useState(''); // 'student' or 'list' while adding students
+  const [overview, setOverview] = useState(null); // { students, teachers }: link statuses, and totals for each teacher
+  const [moving, setMoving] = useState(null); // the student being moved
+  const [removing, setRemoving] = useState(null); // the student being removed
   const [changing, setChanging] = useState(null); // { member, action: 'admin' | 'teacher' | 'remove' }
 
   const load = useCallback(async () => {
     try {
-      const { data } = await api.get(base);
-      setOrganization(data);
+      const [own, students] = await Promise.all([api.get(base), api.get(`${base}/students`)]);
+      setOrganization(own.data);
+      setOverview(students.data);
       setError('');
     } catch (err) {
       if (err.response?.data?.code === 'admin_required') navigate('/tutordashboard', { replace: true });
@@ -98,6 +117,19 @@ const Organization = () => {
     setNotice(`Added ${student.name.trim()}. ${nameOf(teacher)} can now send the invite.`);
   };
 
+  const moveStudent = async (to) => {
+    await send(() => api.post(`${base}/students/${moving.id}/move`, to), 'Couldn’t move the student.');
+    setMoving(null);
+    const teacher = organization.members.find((m) => m.email === to.teacher);
+    setNotice(`Moved ${moving.name}. ${nameOf(teacher)} can now send the invite.`);
+  };
+
+  const removeStudent = async () => {
+    await send(() => api.delete(`${base}/students/${removing.id}`), 'Couldn’t remove the student.');
+    setRemoving(null);
+    setNotice(`Removed ${removing.name} from ${removing.teacher.name}.`);
+  };
+
   const uploadClassList = async (contents) => {
     let report;
     await send(async () => {
@@ -109,6 +141,10 @@ const Organization = () => {
   };
 
   const nameOf = (m) => m.tutor?.name || m.email;
+  const teaching = organization?.members.filter((m) => m.status === 'active' && m.tutor) || [];
+  const totalsOf = (m) => m.tutor && overview.teachers.find((t) => t.teacher.id === m.tutor.id);
+  // The same teacher again only makes sense after their link has ended.
+  const moveTargets = (s) => teaching.filter((m) => s.status === 'revoked' || m.tutor.id !== s.teacher.id);
   const isMe = (m) => !!m.tutor && m.tutor.id === myId;
 
   const change = async () => {
@@ -160,6 +196,7 @@ const Organization = () => {
             <ul className="m-0 list-none rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-0">
               {organization.members.map((m) => {
                 const name = nameOf(m);
+                const totals = totalsOf(m);
                 const other = m.role === 'admin' ? 'teacher' : 'admin';
                 return (
                   <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--line)] px-4 py-3 last:border-b-0">
@@ -168,6 +205,11 @@ const Organization = () => {
                       <p className="m-0 break-words text-[13px] text-[var(--muted)]">
                         {[m.tutor && m.email, m.status === 'invited' && `Waiting for an answer since ${shortDate(m.since)}`].filter(Boolean).join(' · ')}
                       </p>
+                      {totals && (
+                        <p className="m-0 mt-0.5 text-[13px]">
+                          {plural(totals.students, 'student')} · {totals.activeLinks} connected · {plural(totals.sessions, 'session')}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {m.status === 'invited' && <span className={`${pillClass} bg-[var(--accent-soft)] text-[var(--accent-ink)]`}>Invited</span>}
@@ -197,6 +239,9 @@ const Organization = () => {
                   <FileUp className="h-[18px] w-[18px]" aria-hidden="true" /> Upload a class list
                 </button>
               </div>
+              <div className="w-full">
+                <OrganizationStudents students={overview.students} onMove={setMoving} onRemove={setRemoving} />
+              </div>
             </section>
           </>
         )}
@@ -204,9 +249,11 @@ const Organization = () => {
 
       {inviting && <InviteMemberDialog onSubmit={invite} onClose={() => setInviting(false)} />}
       {adding === 'student' && (
-        <AddStudentDialog teachers={organization.members.filter((m) => m.status === 'active' && m.tutor)} onSubmit={addStudent} onClose={() => setAdding('')} />
+        <AddStudentDialog teachers={teaching} onSubmit={addStudent} onClose={() => setAdding('')} />
       )}
       {adding === 'list' && <ClassListDialog onUpload={uploadClassList} onClose={() => setAdding('')} />}
+      {moving && <MoveStudentDialog student={moving} teachers={moveTargets(moving)} onSubmit={moveStudent} onClose={() => setMoving(null)} />}
+      {removing && <ConfirmDialog {...removeStudentText(removing, organization.name)} onConfirm={removeStudent} onClose={() => setRemoving(null)} />}
       {changing && (
         <ConfirmDialog
           {...confirmText(changing.action, {
@@ -214,6 +261,7 @@ const Organization = () => {
             isMe: isMe(changing.member),
             invited: changing.member.status === 'invited',
             organization: organization.name,
+            students: totalsOf(changing.member)?.students,
           })}
           onConfirm={change}
           onClose={() => setChanging(null)}

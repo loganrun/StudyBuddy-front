@@ -46,7 +46,7 @@ InviteMemberDialog.propTypes = {
   onClose: PropTypes.func.isRequired,
 };
 
-/** Asks before changing a member. `onConfirm()` may reject with a message. */
+/** Asks before changing a member or student. `onConfirm()` may reject with a message. */
 export const ConfirmDialog = ({ title, body, confirmLabel, danger = false, onConfirm, onClose }) => {
   const { busy, error, run } = useSubmit(onConfirm);
   return (
