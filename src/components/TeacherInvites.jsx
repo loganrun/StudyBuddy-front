@@ -5,6 +5,13 @@ import { useOnReturn } from '../hooks/useOnReturn';
 import TeacherInviteCard from './TeacherInviteCard';
 import { ErrorText } from './tutor/Modal';
 
+// What to say once an invite is answered, by the link's new status.
+const ANSWERS = {
+  active: (name) => `You’re connected to ${name}.`,
+  awaiting_parent: (name) => `We emailed your parent to ask about ${name}. You’ll be connected once they say yes.`,
+  declined: (name) => `You declined the invite from ${name}.`,
+};
+
 /** The student's unanswered teacher invites. Renders nothing when there are none. */
 const TeacherInvites = () => {
   const token = useSelector((state) => state.auth.user?.token);
@@ -27,7 +34,7 @@ const TeacherInvites = () => {
 
   const onAnswered = (invite, status) => {
     setInvites((list) => list.filter((i) => i.id !== invite.id));
-    setNotice(status === 'active' ? `You’re connected to ${invite.tutor.name}.` : `You declined the invite from ${invite.tutor.name}.`);
+    setNotice(ANSWERS[status](invite.tutor.name));
   };
 
   if (!invites.length && !error && !notice) return null;

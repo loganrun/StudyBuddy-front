@@ -11,6 +11,13 @@ import { loginSuccess, logoutSuccess } from '../reducers/authReducer';
 const cardClass = 'flex flex-col items-center gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-6 text-center sm:p-8';
 const titleClass = 'm-0 text-2xl font-extrabold leading-tight';
 
+// What to say once the invite is answered, by the link's new status.
+const ANSWERS = {
+  active: (name) => ({ title: `You’re connected to ${name}`, text: 'They can now invite you to live sessions.' }),
+  awaiting_parent: (name) => ({ title: 'Waiting for your parent', text: `We emailed your parent to ask about ${name}. You’ll be connected once they say yes. Until then, ${name} can’t see your activity.` }),
+  declined: (name) => ({ title: 'Invite declined', text: `${name} can’t see your activity.` }),
+};
+
 /**
  * Opened from a teacher's invite email: /invite?token=… Shows the invite to a
  * student who is logged in. Others are asked to log in or sign up (both come
@@ -72,12 +79,11 @@ const Invite = () => {
       </div>
     );
   } else if (answer) {
+    const { title, text } = ANSWERS[answer](invite.tutor.name);
     content = (
       <div className={cardClass} role="status">
-        <h1 className={titleClass}>{answer === 'active' ? `You’re connected to ${invite.tutor.name}` : 'Invite declined'}</h1>
-        <p className="m-0 text-[15px] text-[var(--muted)]">
-          {answer === 'active' ? 'They can now invite you to live sessions.' : `${invite.tutor.name} can’t see your activity.`}
-        </p>
+        <h1 className={titleClass}>{title}</h1>
+        <p className="m-0 text-[15px] text-[var(--muted)]">{text}</p>
         {toDashboard}
       </div>
     );

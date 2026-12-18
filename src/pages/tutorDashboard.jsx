@@ -110,7 +110,8 @@ const TutorDashboard = () => {
       .sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`));
   }, [students, query, activeGroup]);
 
-  // Links that aren't active. Ended ones stay on the server, so show only the
+  // Links that aren't active, or are paused because the student's account is
+  // locked (those students aren't in the table). Ended ones stay on the server, so show only the
   // latest for each email (links come newest first). Students from an
   // organization are separate from the tutor's own.
   const openInvites = useMemo(() => {
@@ -120,7 +121,7 @@ const TutorDashboard = () => {
       const key = `${l.organization?.id || ''} ${l.email}`;
       if (!latest.has(key)) latest.set(key, l);
     });
-    return [...latest.values()].filter((l) => l.status !== 'active' && `${l.listedName || ''} ${l.email}`.toLowerCase().includes(needle));
+    return [...latest.values()].filter((l) => (l.status !== 'active' || l.paused) && `${l.listedName || ''} ${l.email}`.toLowerCase().includes(needle));
   }, [links, query]);
 
   const allShownSelected = shown.length > 0 && shown.every((s) => selected.includes(String(s.id)));

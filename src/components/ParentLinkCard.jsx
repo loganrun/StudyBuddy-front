@@ -7,6 +7,9 @@ const ERROR_TITLES = {
   used: 'This link was already used',
   expired: 'This link has expired',
   deleted: 'This account was deleted',
+  ended: 'This request was taken back',
+  removed: 'This teacher isn’t connected any more',
+  locked: 'The account needs your approval first',
 };
 
 /**

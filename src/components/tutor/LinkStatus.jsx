@@ -8,6 +8,7 @@ const COLORS = {
   invited: PENDING,
   awaiting_parent: PENDING,
   active: 'bg-[var(--ok-soft)] text-[var(--ok-ink)]',
+  paused: 'bg-[var(--flame-soft)] text-[var(--flame-ink)]',
   declined: 'bg-[var(--flame-soft)] text-[var(--flame-ink)]',
 };
 

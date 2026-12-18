@@ -12,9 +12,11 @@ const blockDate = (value) =>
 
 // What the tutor needs to know about timing, depending on the status. Assigned
 // students haven't been sent an invite yet.
-const timing = ({ status, sentAt, expiresAt, reinviteBlockedUntil }) => {
+const timing = ({ status, paused, sentAt, expiresAt, reinviteBlockedUntil }) => {
+  if (paused) return ['Their account is locked. You’ll see them again once a parent approves it'];
   const parts = sentAt ? [`Sent ${describeDays(daysAgo(sentAt)).toLowerCase()}`] : [];
   if (status === 'invited' && expiresAt) parts.push(`Expires ${shortDate(expiresAt)}`);
+  if (status === 'awaiting_parent' && expiresAt) parts.push(`The student accepted. Their parent can answer until ${shortDate(expiresAt)}`);
   if (reinviteBlockedUntil && new Date(reinviteBlockedUntil) > new Date()) {
     parts.push(`You can invite them again after ${blockDate(reinviteBlockedUntil)}`);
   }
@@ -49,7 +51,7 @@ const InviteRow = ({ link, canSend, onSend }) => {
         )}
       </div>
       <div className="flex items-center gap-3">
-        <LinkStatus status={link.status} />
+        <LinkStatus status={link.paused ? 'paused' : link.status} />
         {canSend && SENDABLE.includes(link.status) && (
           <button type="button" className={`${secondaryButton} h-10`} onClick={send} disabled={busy} aria-label={`${first ? 'Send' : 'Resend'} the invite to ${name}`}>
             {busy ? 'Sending…' : first ? 'Send invite' : 'Resend'}
@@ -61,8 +63,8 @@ const InviteRow = ({ link, canSend, onSend }) => {
 };
 
 /**
- * The tutor's links that aren't active: students their organization gave them,
- * invites waiting for an answer, and ended ones. `canSend` is false while the
+ * The tutor's links that aren't in use: students their organization gave them,
+ * invites waiting for an answer or a parent, paused ones, and ended ones. `canSend` is false while the
  * tutor's invites are paused. `onSend(id, 'send' | 'resend')` resolves to a
  * message to show, or rejects with one.
  */
@@ -86,7 +88,8 @@ const linkShape = PropTypes.shape({
   organization: PropTypes.shape({ name: PropTypes.string.isRequired }), // null for the tutor's own students
   listedName: PropTypes.string, // from the organization's class list
   sentAt: PropTypes.string, // the latest send; null if not sent yet
-  expiresAt: PropTypes.string, // only while invited
+  expiresAt: PropTypes.string, // only while invited or waiting for a parent
+  paused: PropTypes.bool, // active, but the student's account is locked
   reinviteBlockedUntil: PropTypes.string, // only after a decline; may be past
 });
 

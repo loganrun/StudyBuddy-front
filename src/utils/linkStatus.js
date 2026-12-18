@@ -5,6 +5,7 @@ const LABELS = {
   awaiting_parent: 'Waiting for parent',
   active: 'Active',
   declined: 'Declined',
+  paused: 'Paused', // active, but the student's account is locked
   expired: 'Expired',
   revoked: 'Ended',
 };

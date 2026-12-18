@@ -22,6 +22,7 @@ const Teachers = () => {
   const api = useMemo(() => apiClient(token), [token]);
   const [darkMode, setDarkMode] = useDarkMode();
   const [teachers, setTeachers] = useState(null); // null until loaded
+  const [waiting, setWaiting] = useState([]); // accepted, but a parent still has to approve
   const [ended, setEnded] = useState([]); // connections their organization ended lately
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -31,6 +32,7 @@ const Teachers = () => {
     try {
       const { data } = await api.get('/teachers');
       setTeachers(data.teachers);
+      setWaiting(data.awaitingParent || []);
       setEnded(data.ended || []);
       setError('');
     } catch (err) {
@@ -40,6 +42,8 @@ const Teachers = () => {
 
   useEffect(() => { load(); }, [load]);
   useOnReturn(load);
+
+  const isWaiting = (teacher) => !teacher.connectedAt;
 
   // An under-13 whose school gave the consent needs a teacher from that school.
   const mayLock = (teacher) =>
@@ -53,7 +57,7 @@ const Teachers = () => {
       if (err.response?.data?.code !== 'teacher_not_found') throw new Error(errorMessage(err, 'Couldn’t remove this teacher.'));
     }
     setRemoving(null);
-    setNotice(`${teacher.tutor.name} can no longer see your activity.`);
+    setNotice(isWaiting(teacher) ? `You took back your yes to ${teacher.tutor.name}.` : `${teacher.tutor.name} can no longer see your activity.`);
     await load();
     if (mayLock(teacher)) {
       // If it did lock, this shows the locked screen. If not known, the server still refuses changes.
@@ -89,7 +93,7 @@ const Teachers = () => {
         <div>
           <h1 className="m-0 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[40px]">My teachers</h1>
           <p className="m-0 mt-2 max-w-[680px] text-[17px] text-[var(--muted)]">
-            These teachers can see your name, email, grade, streak and when you were last active. They can also see your notebooks in the subjects listed: their names, and the titles of notes and homework in them.
+            Teachers you’re connected to can see your name, email, grade, streak and when you were last active. They can also see your notebooks in the subjects listed: their names, and the titles of notes and homework in them.
           </p>
         </div>
 
@@ -98,8 +102,27 @@ const Teachers = () => {
         {notice && <p role="status" className="m-0 rounded-xl bg-[var(--accent-soft)] px-4 py-2.5 text-[15px] text-[var(--accent-ink)]">{notice}</p>}
 
         {!teachers && !error && <p className="m-0 text-[var(--muted)]">Loading…</p>}
-        {teachers?.length === 0 && (
+        {teachers?.length === 0 && waiting.length === 0 && (
           <p className="m-0 rounded-[18px] border border-dashed border-[var(--line)] p-6 text-[var(--muted)]">You’re not connected to any teachers. When one invites you, the invite shows up on your dashboard.</p>
+        )}
+        {waiting.length > 0 && (
+          <section aria-labelledby="waiting-heading" className="flex flex-col gap-3">
+            <h2 id="waiting-heading" className="m-0 text-[22px] font-extrabold">Waiting for your parent</h2>
+            <p className="m-0 max-w-[680px] text-[15px] text-[var(--muted)]">We emailed your parent to ask about these teachers. They can’t see your activity until your parent says yes.</p>
+            <ul className="m-0 list-none rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-0">
+              {waiting.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--line)] px-5 py-3 last:border-b-0">
+                  <div className="min-w-0">
+                    <h3 className="m-0 break-words text-[17px] font-bold">{t.tutor.name}</h3>
+                    <p className="m-0 text-sm text-[var(--muted)]">{t.subjects.join(', ') || 'All subjects'} · Your parent can answer until {shortDate(t.expiresAt)}</p>
+                  </div>
+                  <button type="button" className="h-11 px-1 text-[15px] font-semibold text-[var(--danger)]" onClick={() => askRemove(t)} aria-label={`Take back your yes to ${t.tutor.name}`}>
+                    Take back
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {teachers?.length > 0 && (
           <ul className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))]">
@@ -135,9 +158,11 @@ const Teachers = () => {
       </main>
 
       {removing && (
-        <Modal title={`Remove ${removing.tutor.name}?`} labelId="remove-teacher-title" onClose={() => setRemoving(null)}>
+        <Modal title={isWaiting(removing) ? `Take back your yes to ${removing.tutor.name}?` : `Remove ${removing.tutor.name}?`} labelId="remove-teacher-title" onClose={() => setRemoving(null)}>
           <p className="m-0 text-[15px]">
-            They’ll stop seeing your activity right away, and you’ll leave any live sessions they’ve planned with you. Your notebooks aren’t affected. They can send you a new invite later.
+            {isWaiting(removing)
+              ? 'You won’t be connected, even if your parent says yes later. They can send you a new invite.'
+              : 'They’ll stop seeing your activity right away, and you’ll leave any live sessions they’ve planned with you. Your notebooks aren’t affected. They can send you a new invite later.'}
           </p>
           {mayLock(removing) && (
             <p className="m-0 rounded-xl bg-[var(--flame-soft)] px-4 py-3 text-[15px] text-[var(--flame-ink)]">
@@ -147,7 +172,7 @@ const Teachers = () => {
           <ErrorText>{removeError}</ErrorText>
           <div className="flex justify-end gap-2.5">
             <button type="button" className={secondaryButton} onClick={() => setRemoving(null)}>Keep</button>
-            <button type="button" className={dangerButton} onClick={(e) => run(e, removing)} disabled={busy}>{busy ? 'Removing…' : 'Yes, remove'}</button>
+            <button type="button" className={dangerButton} onClick={(e) => run(e, removing)} disabled={busy}>{busy ? 'Saving…' : isWaiting(removing) ? 'Yes, take back' : 'Yes, remove'}</button>
           </div>
         </Modal>
       )}

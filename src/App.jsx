@@ -20,6 +20,8 @@ import ReportInvite from './pages/reportInvite'
 import ParentApproval from './pages/parentApproval'
 import ParentWithdraw from './pages/parentWithdraw'
 import ParentDelete from './pages/parentDelete'
+import ParentTeacherApproval from './pages/parentTeacherApproval'
+import ParentRemoveTeacher from './pages/parentRemoveTeacher'
 import './App.css'
 
 function App() {
@@ -38,6 +40,8 @@ function App() {
         <Route path="/parent-approval" element={<ParentApproval />} />
         <Route path="/parent-withdraw" element={<ParentWithdraw />} />
         <Route path="/parent-delete" element={<ParentDelete />} />
+        <Route path="/parent-teacher-approval" element={<ParentTeacherApproval />} />
+        <Route path="/parent-remove-teacher" element={<ParentRemoveTeacher />} />
         {/* Public: the page itself asks the student to log in. */}
         <Route element={<AccountGate />}>
           <Route path="/invite" element={<Invite />} />
