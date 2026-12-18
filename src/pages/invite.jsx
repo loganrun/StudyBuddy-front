@@ -51,7 +51,7 @@ const Invite = () => {
     content = (
       <div className={cardClass}>
         <h1 className={titleClass}>A teacher invited you</h1>
-        <p className="m-0 text-[15px] text-[var(--muted)]">Log in or sign up as a student to see who it’s from and choose whether to accept. Use the email address the invite was sent to.</p>
+        <p className="m-0 text-[15px] text-[var(--muted)]">Log in or sign up as a student to see who it’s from and choose whether to accept. If you already have an account, use it, even if the invite went to a different email.</p>
         <div className="flex flex-wrap justify-center gap-2.5">
           <Link to="/login" state={comeBack} className={`${solidButton} no-underline`}>Log in</Link>
           <Link to="/signup" state={comeBack} className={`${secondaryButton} no-underline`}>Sign up</Link>
@@ -79,24 +79,17 @@ const Invite = () => {
         </div>
       </div>
     );
-  } else if (invite && !invite.emailMatches) {
-    content = (
-      <div className={cardClass}>
-        <h1 className={titleClass}>This invite went to another email</h1>
-        <p className="m-0 text-[15px] text-[var(--muted)]">
-          It was sent to <strong>{invite.invitedEmail}</strong>, but you’re logged in as <strong>{invite.accountEmail}</strong>. Log in with the account that uses the invited address.
-        </p>
-        <div className="flex flex-wrap justify-center gap-2.5">
-          <button type="button" className={secondaryButton} onClick={() => dispatch(logoutSuccess())}>Use another account</button>
-          {toDashboard}
-        </div>
-      </div>
-    );
   } else if (invite) {
     content = (
       <>
         <h1 className={`${titleClass} text-center`}>A teacher invited you</h1>
-        <TeacherInviteCard invite={invite} onAnswered={setAnswer} />
+        <TeacherInviteCard invite={invite} inviteToken={inviteToken} onAnswered={setAnswer} />
+        {!invite.emailMatches && (
+          <p className="m-0 text-center text-sm text-[var(--muted)]">
+            You’re logged in as {invite.accountEmail}.{' '}
+            <button type="button" className="font-semibold text-[var(--accent-ink)] underline" onClick={() => dispatch(logoutSuccess())}>Use another account</button>
+          </p>
+        )}
       </>
     );
   } else {
