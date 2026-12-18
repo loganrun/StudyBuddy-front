@@ -7,6 +7,7 @@ import { apiClient, errorMessage } from '../api/client';
 import { useRealtime } from '../hooks/useRealtime';
 import { THEMES, iconButton, useDarkMode } from '../theme/appTheme';
 import { daysAgo, describeDays, sessionTime } from '../utils/dates';
+import ConfirmEmailBanner from '../components/tutor/ConfirmEmailBanner';
 import InviteDialog from '../components/tutor/InviteDialog';
 import StudentPanel from '../components/tutor/StudentPanel';
 import { AddStudentDialog, GroupDialog } from '../components/tutor/RosterDialogs';
@@ -217,6 +218,8 @@ const TutorDashboard = () => {
       </header>
 
       <main className="mx-auto flex max-w-[1280px] flex-col gap-9 px-4 pb-14 pt-8 sm:px-6">
+        <ConfirmEmailBanner />
+
         <section className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="m-0 mb-1.5 text-[15px] text-[var(--muted)]">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>

@@ -11,6 +11,7 @@ import Study from './pages/study'
 import TutorDashboard from './pages/tutorDashboard'
 import JoinSession from './pages/joinSession'
 import VoiceAgent from './pages/voiceAgent'
+import ConfirmEmail from './pages/confirmEmail'
 import './App.css'
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
         <Route path="/signup" element={<SignupPage />} />
         {/* <Route path="/login" element={<Login />} /> */}
         <Route path="/tutorlogin" element={<TutorLogin />} />
+        <Route path="/confirm-email" element={<ConfirmEmail />} />
         <Route path="tutoring/:documentId/:roomId/:id/:userType" element={<TutoringPage />} />
         <Route path="/voiceagent" element={<VoiceAgent />} />
 

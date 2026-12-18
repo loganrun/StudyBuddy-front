@@ -17,6 +17,9 @@ const tutorAuthSlice = createSlice({
       state.tutor = null;
       state.error = action.payload;
     },
+    emailConfirmed: (state) => {
+      if (state.tutor?.payload?.tutor) state.tutor.payload.tutor.emailConfirmed = true;
+    },
     logoutSuccess: (state) => {
       state.tutor = null;
       state.error = null;
@@ -27,5 +30,5 @@ const tutorAuthSlice = createSlice({
   },
 });
 
-export const { loginSuccess, loginError, logoutSuccess, logoutError } = tutorAuthSlice.actions;
+export const { loginSuccess, loginError, emailConfirmed, logoutSuccess, logoutError } = tutorAuthSlice.actions;
 export default tutorAuthSlice.reducer;
