@@ -6,7 +6,7 @@ import TutoringPage from './pages/tutoringPage'
 import TutorLogin from './pages/tutorLogin'
 import { Route, Routes } from 'react-router-dom'
 import ProtectedRoutes from './components/protectedRoutes/ProtectedRoutes'
-import BirthDateGate from './components/protectedRoutes/BirthDateGate'
+import AccountGate from './components/protectedRoutes/AccountGate'
 import Dashboard from './pages/dashboard'
 import Study from './pages/study'
 import Teachers from './pages/teachers'
@@ -16,6 +16,8 @@ import VoiceAgent from './pages/voiceAgent'
 import ConfirmEmail from './pages/confirmEmail'
 import Invite from './pages/invite'
 import ReportInvite from './pages/reportInvite'
+import ParentApproval from './pages/parentApproval'
+import ParentWithdraw from './pages/parentWithdraw'
 import './App.css'
 
 function App() {
@@ -31,15 +33,17 @@ function App() {
         <Route path="/tutorlogin" element={<TutorLogin />} />
         <Route path="/confirm-email" element={<ConfirmEmail />} />
         <Route path="/report-invite" element={<ReportInvite />} />
+        <Route path="/parent-approval" element={<ParentApproval />} />
+        <Route path="/parent-withdraw" element={<ParentWithdraw />} />
         {/* Public: the page itself asks the student to log in. */}
-        <Route element={<BirthDateGate />}>
+        <Route element={<AccountGate />}>
           <Route path="/invite" element={<Invite />} />
         </Route>
         <Route path="tutoring/:documentId/:roomId/:id/:userType" element={<TutoringPage />} />
         <Route path="/voiceagent" element={<VoiceAgent />} />
 
         <Route path="/" element={<ProtectedRoutes userType="student" />}>
-          <Route element={<BirthDateGate />}>
+          <Route element={<AccountGate />}>
             <Route path='dashboard' element={<Dashboard />} />
             <Route path='record' element={<Main />} />
             <Route path='study' element={<Study />} />

@@ -22,8 +22,11 @@ function SignupPage() {
         birthMonth: '',
         birthYear: '',
         email: '',
+        parentEmail: '',
         password: ''
     })
+    // Set once the server asks for a parent's email because of the birth date.
+    const [parentNeeded, setParentNeeded] = useState(false)
     const [errors, setErrors] = useState({})
     const [isLoading, setIsLoading] = useState(false)
     const [showPassword, setShowPassword] = useState(false);
@@ -39,12 +42,14 @@ function SignupPage() {
 
     const onChange = (e) => {
         const { name, value } = e.target
-        const processedValue = name === 'email' ? value.toLowerCase().trim() : value
+        const processedValue = name === 'email' || name === 'parentEmail' ? value.toLowerCase().trim() : value
 
         setFormData({
             ...formData,
             [name]: processedValue
         })
+        // With another birth date, the server decides again.
+        if (name === 'birthMonth' || name === 'birthYear') setParentNeeded(false)
 
         if (errors[name]) {
             setErrors({
@@ -72,6 +77,8 @@ function SignupPage() {
             newErrors.email = 'Please enter a valid email address'
         }
 
+        if (parentNeeded && !validateEmail(formData.parentEmail)) newErrors.parentEmail = 'Please enter a parent’s email'
+
         if (!formData.password) {
             newErrors.password = 'Password is required'
         } else if (!validatePassword(formData.password)) {
@@ -86,7 +93,7 @@ function SignupPage() {
         setIsLoading(true)
 
         try {
-            const response = await apiClient().post('/users', formData);
+            const response = await apiClient().post('/users', { ...formData, parentEmail: parentNeeded ? formData.parentEmail : undefined });
             const { token, user } = response.data;
 
             // Log the new student in, in the same shape as the login response.
@@ -96,6 +103,13 @@ function SignupPage() {
         } catch (error) {
             setIsLoading(false)
             const byField = fieldErrors(error)
+            if (byField.parentEmail && !parentNeeded) {
+                // The field wasn't there yet, so show it without an error.
+                setParentNeeded(true)
+                delete byField.parentEmail
+                setErrors(byField)
+                return
+            }
             setErrors(Object.keys(byField).length > 0 ? byField : { general: errorMessage(error, 'Signup failed. Please try again.') })
             dispatch(signupError(error.message));
         }
@@ -235,6 +249,30 @@ function SignupPage() {
                             </div>
                             {errors.email && <p className="mt-1 text-xs text-red-400">{errors.email}</p>}
                         </div>
+
+                        {parentNeeded && (
+                            <div>
+                                <label htmlFor="parentEmail" className="block text-sm font-medium text-slate-300 mb-1.5">Parent’s Email</label>
+                                <div className="relative">
+                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                    <input
+                                        id="parentEmail"
+                                        type="email"
+                                        name="parentEmail"
+                                        autoComplete="off"
+                                        autoFocus
+                                        value={formData.parentEmail}
+                                        onChange={onChange}
+                                        aria-invalid={!!errors.parentEmail}
+                                        aria-describedby="parentEmail-help parentEmail-error"
+                                        className={`w-full bg-slate-800 border ${errors.parentEmail ? 'border-red-500' : 'border-slate-700'} rounded-xl py-3 pl-10 pr-4 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-sm`}
+                                        placeholder="parent@example.com"
+                                    />
+                                </div>
+                                <p id="parentEmail-help" className="mt-1 text-xs text-slate-400">A parent or guardian needs to approve your account. We’ll email them to ask.</p>
+                                <p id="parentEmail-error" role="alert" className="mt-1 text-xs text-red-400">{errors.parentEmail}</p>
+                            </div>
+                        )}
 
                         <div>
                             <label className="block text-sm font-medium text-slate-300 mb-1.5">Password</label>

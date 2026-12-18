@@ -3,18 +3,22 @@ import { Brain } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { apiClient, errorMessage, fieldErrors } from '../../api/client';
-import { birthDateSaved, logoutSuccess } from '../../reducers/authReducer';
+import { accountFlagsChanged, logoutSuccess } from '../../reducers/authReducer';
 import { THEMES, useDarkMode } from '../../theme/appTheme';
 import { BIRTH_MONTHS, birthYears } from '../../utils/birthDate';
 import { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from '../tutor/Modal';
+import WaitingForParent from './WaitingForParent';
 
 /**
  * Wraps the student pages. Students with no birth date on file get a form
- * instead of the page they asked for, until the server has saved one.
+ * instead of the page they asked for, until the server has saved one. Those who
+ * need a parent's approval get a waiting screen.
  */
-const BirthDateGate = () => {
-  const auth = useSelector((state) => state.auth.user);
-  return auth?.payload?.user?.birthDateMissing ? <BirthDateForm /> : <Outlet />;
+const AccountGate = () => {
+  const user = useSelector((state) => state.auth.user?.payload?.user);
+  if (user?.birthDateMissing) return <BirthDateForm />;
+  if (user?.waitingForParent) return <WaitingForParent />;
+  return <Outlet />;
 };
 
 const BirthDateForm = () => {
@@ -51,8 +55,7 @@ const BirthDateForm = () => {
     setErrors({});
     setSaving(true);
     try {
-      const { birthDateMissing, under13 } = await save();
-      dispatch(birthDateSaved({ birthDateMissing, under13 }));
+      dispatch(accountFlagsChanged(await save()));
     } catch (err) {
       const byField = fieldErrors(err);
       setErrors(byField.birthMonth || byField.birthYear ? byField : { general: errorMessage(err, 'Couldn’t save your birth month and year.') });
@@ -117,4 +120,4 @@ const BirthDateForm = () => {
   );
 };
 
-export default BirthDateGate;
+export default AccountGate;

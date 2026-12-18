@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import { Brain } from 'lucide-react';
 import { THEMES, useDarkMode } from '../theme/appTheme';
 
-/** Centered page with the logo, for links opened from an email. */
+/** Centered page with the logo, for screens outside the main app. */
 const PublicPage = ({ children }) => {
   const [darkMode] = useDarkMode();
   return (

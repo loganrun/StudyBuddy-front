@@ -25,9 +25,14 @@ const authSlice = createSlice({
     logoutError: (state, action) => {
       state.error = action.payload;
     },
-    // The server's age flags once the student has given a birth date.
-    birthDateSaved: (state, action) => {
-      if (state.user?.payload?.user) Object.assign(state.user.payload.user, action.payload);
+    // What the server now says about the account: any response with some of
+    // these flags, e.g. after saving a birth date or a parent's answer.
+    accountFlagsChanged: (state, action) => {
+      const user = state.user?.payload?.user;
+      if (!user) return;
+      ['birthDateMissing', 'under13', 'waitingForParent'].forEach((flag) => {
+        if (flag in action.payload) user[flag] = action.payload[flag];
+      });
     },
     addNotebook: (state, action) => {
       if (state.user && state.user.payload && state.user.payload.user) {
@@ -51,5 +56,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { loginSuccess, loginError, logoutSuccess, logoutError, birthDateSaved, addNotebook, updateNotebook, deleteNotebook } = authSlice.actions;
+export const { loginSuccess, loginError, logoutSuccess, logoutError, accountFlagsChanged, addNotebook, updateNotebook, deleteNotebook } = authSlice.actions;
 export default authSlice.reducer;
