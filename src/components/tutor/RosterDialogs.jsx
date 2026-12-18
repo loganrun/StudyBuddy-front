@@ -19,10 +19,9 @@ const useSubmit = (onSubmit) => {
   return { busy, error, setError, run };
 };
 
-/** Add an existing student account to the roster by email. */
-export const AddStudentDialog = ({ groups, onSubmit, onClose }) => {
+/** Invite a student by email, for all subjects. They join the list once they accept. */
+export const AddStudentDialog = ({ onSubmit, onClose }) => {
   const [email, setEmail] = useState('');
-  const [groupId, setGroupId] = useState('');
   const { busy, error, setError, run } = useSubmit(onSubmit);
 
   return (
@@ -34,27 +33,18 @@ export const AddStudentDialog = ({ groups, onSubmit, onClose }) => {
             e.preventDefault();
             return setError('Enter the student’s email address.');
           }
-          return run(e, { email: email.trim(), groupId: groupId || undefined });
+          return run(e, { email: email.trim() });
         }}
       >
-        <p className="m-0 text-[15px] text-[var(--muted)]">Enter the email the student uses to log in to Study Buddy.</p>
+        <p className="m-0 text-[15px] text-[var(--muted)]">We’ll email the student an invite. Once they accept, you’ll see their activity in all subjects.</p>
         <div>
           <label className={labelClass} htmlFor="add-email">Student email</label>
           <input id="add-email" type="email" autoComplete="off" className={fieldClass} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="student@example.com" required />
         </div>
-        {groups.length > 0 && (
-          <div>
-            <label className={labelClass} htmlFor="add-group">Group (optional)</label>
-            <select id="add-group" className={fieldClass} value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-              <option value="">No group</option>
-              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-          </div>
-        )}
         <ErrorText>{error}</ErrorText>
         <div className="flex justify-end gap-2.5">
           <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
-          <button type="submit" className={solidButton} disabled={busy}>{busy ? 'Adding…' : 'Add student'}</button>
+          <button type="submit" className={solidButton} disabled={busy}>{busy ? 'Sending…' : 'Send invite'}</button>
         </div>
       </form>
     </Modal>

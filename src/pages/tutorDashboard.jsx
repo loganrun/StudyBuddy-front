@@ -123,10 +123,10 @@ const TutorDashboard = () => {
   };
 
   const addStudent = async (form) => {
-    const student = await call(() => api.post('/tutorPortal/students', form).then((r) => r.data), 'Couldn’t add that student.');
+    // No subjects means all subjects. The student is listed once they accept.
+    await call(() => api.post('/tutorPortal/invites', { ...form, subjects: [] }), 'Couldn’t send the invite.');
     setAdding(false);
-    await load();
-    setNotice(`Added ${student.firstName} ${student.lastName}.`);
+    setNotice('Invite sent.');
   };
 
   const saveGroup = async ({ groupId, name }) => {
@@ -409,7 +409,7 @@ const TutorDashboard = () => {
             {!loading && shown.length === 0 && (
               <p className="m-0 px-4 py-6 text-[15px] text-[var(--muted)]">
                 {students.length === 0
-                  ? 'No students yet. Use Add student with the email they log in with.'
+                  ? 'No students yet. Use Add student to invite one. They’re listed here once they accept.'
                   : activeGroup && !query
                     ? 'No one is in this group yet. Select students under All students, then Add to group.'
                     : 'No students match.'}
@@ -430,7 +430,7 @@ const TutorDashboard = () => {
           onClose={() => setInvite(null)}
         />
       )}
-      {adding && <AddStudentDialog groups={groups} onSubmit={addStudent} onClose={() => setAdding(false)} />}
+      {adding && <AddStudentDialog onSubmit={addStudent} onClose={() => setAdding(false)} />}
       {grouping && <GroupDialog groups={groups} count={grouping.studentIds.length} onSubmit={saveGroup} onClose={() => setGrouping(null)} />}
       {panelStudent && (
         <StudentPanel
