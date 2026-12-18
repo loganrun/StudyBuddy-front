@@ -12,7 +12,8 @@ import {
   Music,
   Computer,
   Dumbbell,
-  Gamepad2
+  Gamepad2,
+  Shapes
 } from 'lucide-react';
 
 export const subjectIconMap = {
@@ -26,6 +27,7 @@ export const subjectIconMap = {
   'Literature': BookOpen,
   'English': BookOpen,
   'Language Arts': Languages,
+  'Foreign Language': Languages,
   'Spanish': Languages,
   'French': Languages,
   'German': Languages,
@@ -56,6 +58,7 @@ export const subjectIconMap = {
   'Fitness': Dumbbell,
   'Games': Gamepad2,
   'Recreation': Gamepad2,
+  'Other': Shapes,
   'default': BookOpen
 };
 

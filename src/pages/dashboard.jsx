@@ -9,6 +9,7 @@ import {
   LogOut,
   Moon,
   MoreHorizontal,
+  Pencil,
   Plus,
   Search,
   Settings,
@@ -18,8 +19,8 @@ import {
 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import AddNotebook from '../components/AddNotebook';
 import DeleteConfirmationDialog from '../components/DeleteConfirmationDialog';
+import NotebookDialog from '../components/NotebookDialog';
 import SettingsPanel from '../components/SettingsPanel';
 import { getSubjectIcon } from '../utils/subjectIcons';
 import { useDashboardStreak } from '../hooks/useDashboardStreak';
@@ -60,7 +61,7 @@ const StudentDashboard = () => {
   const [darkMode, setDarkMode] = useDarkMode();
   const sessionInvites = useSessionInvites();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [showAddNotebook, setShowAddNotebook] = useState(false);
+  const [notebookForm, setNotebookForm] = useState(null); // { notebook } to edit, {} to create
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [notebookToDelete, setNotebookToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -171,6 +172,11 @@ const StudentDashboard = () => {
         lastActivityDate: raw.lastActivityDate || null,
       },
     });
+  };
+
+  const editNotebook = (nb) => {
+    setOpenMenuId(null);
+    setNotebookForm({ notebook: nb.raw });
   };
 
   const askDelete = (nb) => {
@@ -317,7 +323,7 @@ const StudentDashboard = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowAddNotebook(true)}
+                  onClick={() => setNotebookForm({})}
                   className={`${primaryButton} h-12 px-[22px] text-base`}
                 >
                   <Plus className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -495,6 +501,15 @@ const StudentDashboard = () => {
                         type="button"
                         role="menuitem"
                         autoFocus
+                        onClick={() => editNotebook(nb)}
+                        className="flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-[15px] font-medium text-[var(--ink)] hover:bg-[var(--hover)] focus:bg-[var(--hover)] focus:outline-none"
+                      >
+                        <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />
+                        Edit notebook
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
                         onClick={() => askDelete(nb)}
                         className="flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-[15px] font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] focus:bg-[var(--danger-soft)] focus:outline-none"
                       >
@@ -509,7 +524,7 @@ const StudentDashboard = () => {
 
             <button
               type="button"
-              onClick={() => setShowAddNotebook(true)}
+              onClick={() => setNotebookForm({})}
               className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-dashed border-[var(--line)] bg-transparent p-5 text-center text-[var(--ink)] transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-ink)]">
@@ -526,7 +541,7 @@ const StudentDashboard = () => {
         </section>
       </main>
 
-      <AddNotebook isOpen={showAddNotebook} onClose={() => setShowAddNotebook(false)} />
+      {notebookForm && <NotebookDialog notebook={notebookForm.notebook} onClose={() => setNotebookForm(null)} />}
       <DeleteConfirmationDialog
         isOpen={showDeleteDialog}
         onClose={handleDeleteCancel}

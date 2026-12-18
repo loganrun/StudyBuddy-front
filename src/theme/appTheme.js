@@ -28,7 +28,7 @@ export const SUBJECT_COLORS = {
   Math: '#2563EB', Mathematics: '#2563EB', Algebra: '#2563EB', Calculus: '#2563EB',
   Geometry: '#0369A1', Statistics: '#4F46E5',
   Reading: '#C2410C', Literature: '#C2410C', English: '#C2410C', 'Language Arts': '#BE123C',
-  Spanish: '#DC2626', French: '#1D4ED8', German: '#B45309',
+  'Foreign Language': '#DC2626', Spanish: '#DC2626', French: '#1D4ED8', German: '#B45309',
   Science: '#7C3AED', Chemistry: '#7C3AED', Physics: '#4338CA', Biology: '#15803D',
   Anatomy: '#BE123C', Botany: '#047857', Geography: '#0F766E',
   History: '#B45309', 'Social Studies': '#B45309', Civics: '#1D4ED8', Government: '#475569',

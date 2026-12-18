@@ -38,6 +38,10 @@ const authSlice = createSlice({
         state.user.payload.user.notebooks.push(action.payload);
       }
     },
+    updateNotebook: (state, action) => {
+      const notebook = state.user?.payload?.user?.notebooks?.find((nb) => nb._id === action.payload._id);
+      if (notebook) Object.assign(notebook, action.payload);
+    },
     deleteNotebook: (state, action) => {
       if (state.user && state.user.payload && state.user.payload.user && state.user.payload.user.notebooks) {
         state.user.payload.user.notebooks = state.user.payload.user.notebooks.filter(
@@ -48,5 +52,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { loginSuccess, loginError, logoutSuccess, logoutError, birthDateSaved, addNotebook, deleteNotebook } = authSlice.actions;
+export const { loginSuccess, loginError, logoutSuccess, logoutError, birthDateSaved, addNotebook, updateNotebook, deleteNotebook } = authSlice.actions;
 export default authSlice.reducer;
