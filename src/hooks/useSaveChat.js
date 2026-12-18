@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { useSelector } from 'react-redux';
 import { saveChat } from '../services/chatApi';
 
 /**
@@ -6,6 +7,7 @@ import { saveChat } from '../services/chatApi';
  * @returns {Object} Hook interface with save function and state
  */
 export const useSaveChat = () => {
+  const token = useSelector((state) => state.auth.user?.token);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
@@ -65,7 +67,7 @@ export const useSaveChat = () => {
       };
 
       // Call API to save chat
-      const result = await saveChat(chatData);
+      const result = await saveChat(chatData, token);
 
       setSuccess(true);
       setIsLoading(false);
@@ -84,7 +86,7 @@ export const useSaveChat = () => {
       
       throw new Error(errorMessage);
     }
-  }, [generateDefaultName]);
+  }, [generateDefaultName, token]);
 
   /**
    * Reset the hook state

@@ -27,6 +27,7 @@ const HomeworkUploader = (props) => {
   const addHomeworkUrl = import.meta.env.VITE_ADDHOMEWORK_URL ;
   const {id, userId, onSaved} = props
   const dispatch = useDispatch();
+  const token = useSelector((state) => state.auth.user?.token);
   
 
   // Extract text from PDF files (with OCR fallback for image-based PDFs)
@@ -286,6 +287,7 @@ const HomeworkUploader = (props) => {
       const response = await axios.post(`${addHomeworkUrl}/${notebookId}`, payload, {
         headers: {
           'Content-Type': 'application/json',
+          'x-auth-token': token,
         },
       });
       //console.log(response.data.data.content);

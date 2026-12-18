@@ -64,9 +64,10 @@ apiClient.interceptors.response.use(
  * @param {Object} chatData - The chat data to save
  * @param {Array} chatData.contents - Array of message objects
  * @param {string} chatData.name - Name for the chat
+ * @param {string} token - The student's login token
  * @returns {Promise<Object>} - Promise that resolves with the saved chat data
  */
-export const saveChat = async (chatData) => {
+export const saveChat = async (chatData, token) => {
   const notebookId = chatData.notebookId
   try {
     // Validate input data
@@ -90,7 +91,9 @@ export const saveChat = async (chatData) => {
     };
 
     // Make the API request
-    const response = await apiClient.post(`/${notebookId}`, payload);
+    const response = await apiClient.post(`/${notebookId}`, payload, {
+      headers: { 'x-auth-token': token },
+    });
 
     // Return the response data
     return {
