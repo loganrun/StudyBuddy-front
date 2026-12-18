@@ -6,6 +6,7 @@ import {
   Clock,
   FileText,
   Flame,
+  GraduationCap,
   LogOut,
   Moon,
   MoreHorizontal,
@@ -235,6 +236,13 @@ const StudentDashboard = () => {
             <Link to="/joinsession" className={`${primaryButton} h-11 px-[18px] text-[15px]`}>
               <Video className="h-[18px] w-[18px]" aria-hidden="true" />
               Join a tutoring session
+            </Link>
+            <Link
+              to="/teachers"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-[15px] font-semibold text-[var(--ink)] no-underline transition-colors hover:bg-[var(--hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              <GraduationCap className="h-[18px] w-[18px]" aria-hidden="true" />
+              My teachers
             </Link>
             <button
               type="button"

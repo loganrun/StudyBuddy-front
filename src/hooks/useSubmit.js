@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-/** Submit handling for dialogs: busy state and the error from a rejected onSubmit. */
+/** Submit handling: busy state and the error from a rejected onSubmit. */
 export const useSubmit = (onSubmit) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -12,6 +12,7 @@ export const useSubmit = (onSubmit) => {
       await onSubmit(payload);
     } catch (err) {
       setError(err.message);
+    } finally {
       setBusy(false);
     }
   };

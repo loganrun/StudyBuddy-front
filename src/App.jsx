@@ -9,6 +9,7 @@ import ProtectedRoutes from './components/protectedRoutes/ProtectedRoutes'
 import BirthDateGate from './components/protectedRoutes/BirthDateGate'
 import Dashboard from './pages/dashboard'
 import Study from './pages/study'
+import Teachers from './pages/teachers'
 import TutorDashboard from './pages/tutorDashboard'
 import JoinSession from './pages/joinSession'
 import VoiceAgent from './pages/voiceAgent'
@@ -41,6 +42,7 @@ function App() {
             <Route path='record' element={<Main />} />
             <Route path='study' element={<Study />} />
             <Route path='joinsession' element={<JoinSession />} />
+            <Route path='teachers' element={<Teachers />} />
             <Route path="/voiceagent" element={<VoiceAgent />} />
           </Route>
         </Route>
