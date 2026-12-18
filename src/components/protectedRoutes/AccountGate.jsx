@@ -1,23 +1,38 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Brain } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { apiClient, errorMessage, fieldErrors } from '../../api/client';
+import { useOnReturn } from '../../hooks/useOnReturn';
 import { accountFlagsChanged, logoutSuccess } from '../../reducers/authReducer';
 import { THEMES, useDarkMode } from '../../theme/appTheme';
 import { BIRTH_MONTHS, birthYears } from '../../utils/birthDate';
 import { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from '../tutor/Modal';
-import WaitingForParent from './WaitingForParent';
+import LockedAccount from './LockedAccount';
 
 /**
  * Wraps the student pages. Students with no birth date on file get a form
  * instead of the page they asked for, until the server has saved one. Those who
- * need a parent's approval get a waiting screen.
+ * need a parent's approval are locked, and get a screen saying so.
  */
 const AccountGate = () => {
+  const dispatch = useDispatch();
+  const token = useSelector((state) => state.auth.user?.token);
   const user = useSelector((state) => state.auth.user?.payload?.user);
+
+  // A parent may have approved, or taken it back, while the student was away.
+  useOnReturn(useCallback(async () => {
+    if (!token) return;
+    try {
+      const { data } = await apiClient(token).get('/auth');
+      dispatch(accountFlagsChanged(data));
+    } catch {
+      /* keep what we know; the server refuses what a locked account can't do */
+    }
+  }, [token, dispatch]));
+
   if (user?.birthDateMissing) return <BirthDateForm />;
-  if (user?.waitingForParent) return <WaitingForParent />;
+  if (user?.waitingForParent) return <LockedAccount />;
   return <Outlet />;
 };
 

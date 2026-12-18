@@ -2,11 +2,21 @@ import { useCallback, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { apiClient, errorMessage, fieldErrors } from '../../api/client';
-import { useOnReturn } from '../../hooks/useOnReturn';
 import { accountFlagsChanged, logoutSuccess } from '../../reducers/authReducer';
 import { shortDate } from '../../utils/dates';
 import PublicPage from '../PublicPage';
 import { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from '../tutor/Modal';
+import LockedNotebooks from './LockedNotebooks';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+// When a locked account is deleted. The server may not have set a date yet.
+const deletionText = (deletesAt) => {
+  if (!deletesAt) return '';
+  const days = Math.ceil((new Date(deletesAt) - Date.now()) / DAY);
+  if (days <= 0) return 'If that doesn’t happen now, it will be deleted today or tomorrow.';
+  return `If that doesn’t happen, it will be deleted in ${days === 1 ? '1 day' : `${days} days`}, after ${shortDate(deletesAt)}.`;
+};
 
 // By the server's status for the account.
 const TEXT = {
@@ -26,15 +36,18 @@ const TEXT = {
 };
 
 /**
- * Shown instead of the app while a student's account needs a parent's
- * approval. It goes away once the server says nobody is being waited for.
+ * Shown instead of the app while a student's account is locked: it needs a
+ * parent's approval. They can only read their notebooks, and ask a parent. It
+ * goes away once the server says nobody is being waited for.
  */
-const WaitingForParent = () => {
+const LockedAccount = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const token = useSelector((state) => state.auth.user.token);
-  const { status, parentEmail, expiresAt } = useSelector((state) => state.auth.user.payload.user.waitingForParent);
+  const { waitingForParent, notebooks } = useSelector((state) => state.auth.user.payload.user);
+  const { status, parentEmail, expiresAt, deletesAt } = waitingForParent;
   const api = useMemo(() => apiClient(token), [token]);
+  const [reading, setReading] = useState(false); // looking at their notebooks
   const [changing, setChanging] = useState(false); // entering another email while one is pending
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState('');  // 'send', 'resend' or 'check' while waiting for the server
@@ -46,9 +59,6 @@ const WaitingForParent = () => {
     dispatch(accountFlagsChanged(data));
     return data.waitingForParent;
   }, [api, dispatch]);
-
-  // The parent may have answered meanwhile. "Check again" shows any error.
-  useOnReturn(useCallback(() => { refresh().catch(() => {}); }, [refresh]));
 
   const start = (action) => {
     setBusy(action);
@@ -100,6 +110,11 @@ const WaitingForParent = () => {
   const pending = status === 'pending';
   const expired = pending && expiresAt && new Date(expiresAt) <= new Date();
   const { title, body } = TEXT[status];
+  const deletion = deletionText(deletesAt);
+
+  if (reading) {
+    return <LockedNotebooks lockText={`Your account is locked until a parent approves it. ${deletion}`} onBack={() => setReading(false)} />;
+  }
 
   return (
     <PublicPage>
@@ -117,6 +132,16 @@ const WaitingForParent = () => {
             </>
           ) : (
             <p className="m-0 text-[15px] text-[var(--muted)]">{body}</p>
+          )}
+        </div>
+
+        <div className="flex flex-col items-start gap-3 rounded-xl bg-[var(--flame-soft)] px-4 py-3 text-[15px] text-[var(--flame-ink)]">
+          <p className="m-0"><strong>Your account is locked until a parent approves it.</strong> {deletion}</p>
+          {notebooks?.length > 0 && (
+            <>
+              <p className="m-0">You can still read your notebooks, but you can’t add or change anything.</p>
+              <button type="button" className={secondaryButton} onClick={() => setReading(true)}>Read my notebooks</button>
+            </>
           )}
         </div>
 
@@ -151,4 +176,4 @@ const WaitingForParent = () => {
   );
 };
 
-export default WaitingForParent;
+export default LockedAccount;
