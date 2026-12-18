@@ -4,9 +4,10 @@ import { useDispatch } from 'react-redux';
 import { signupSuccess, signupError } from '../reducers/signupReducer'
 import { Eye, EyeOff, Mail, Lock, User, GraduationCap, ArrowLeft, Sparkles, UserPlus } from 'lucide-react';
 import { motion } from 'framer-motion';
-import axios from 'axios'
+import { apiClient, errorMessage, fieldErrors } from '../api/client';
+import { BIRTH_MONTHS, birthYears } from '../utils/birthDate';
 
-const apiSignup = import.meta.env.VITE_SIGNUP_URL;
+const YEARS = birthYears();
 
 function SignupPage() {
     const nav = useNavigate()
@@ -16,6 +17,8 @@ function SignupPage() {
         firstName: '',
         lastName: '',
         grade: '',
+        birthMonth: '',
+        birthYear: '',
         email: '',
         password: ''
     })
@@ -58,6 +61,8 @@ function SignupPage() {
         if (!formData.firstName.trim()) newErrors.firstName = 'First name is required'
         if (!formData.lastName.trim()) newErrors.lastName = 'Last name is required'
         if (!formData.grade) newErrors.grade = 'Grade is required'
+        if (!formData.birthMonth) newErrors.birthMonth = 'Please choose your birth month'
+        if (!formData.birthYear) newErrors.birthYear = 'Please choose your birth year'
 
         if (!formData.email.trim()) {
             newErrors.email = 'Email is required'
@@ -79,7 +84,7 @@ function SignupPage() {
         setIsLoading(true)
 
         try {
-            const response = await axios.post(apiSignup, formData);
+            const response = await apiClient().post('/users', formData);
             const user = response.data;
 
             dispatch(signupSuccess(user));
@@ -87,11 +92,8 @@ function SignupPage() {
 
         } catch (error) {
             setIsLoading(false)
-            if (error.response) {
-                setErrors({ general: error.response.data?.message || 'Signup failed. Please try again.' })
-            } else {
-                setErrors({ general: 'Network error. Please check your connection.' })
-            }
+            const byField = fieldErrors(error)
+            setErrors(Object.keys(byField).length > 0 ? byField : { general: errorMessage(error, 'Signup failed. Please try again.') })
             dispatch(signupError(error.message));
         }
     }
@@ -99,7 +101,7 @@ function SignupPage() {
     return (
         <div className="min-h-screen bg-slate-900 flex">
             {/* Left Side - Form */}
-            <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 sm:p-12 lg:p-12 relative">
+            <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 pt-20 sm:p-12 sm:pt-20 lg:p-12 lg:pt-20 relative">
                 <Link to="/" className="absolute top-8 left-8 text-slate-400 hover:text-white flex items-center gap-2 transition-colors">
                     <ArrowLeft className="w-5 h-5" /> Back to Home
                 </Link>
@@ -178,6 +180,41 @@ function SignupPage() {
                                 </select>
                             </div>
                             {errors.grade && <p className="mt-1 text-xs text-red-400">{errors.grade}</p>}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label htmlFor="birthMonth" className="block text-sm font-medium text-slate-300 mb-1.5">Birth Month</label>
+                                <select
+                                    id="birthMonth"
+                                    name="birthMonth"
+                                    value={formData.birthMonth}
+                                    onChange={onChange}
+                                    aria-invalid={!!errors.birthMonth}
+                                    aria-describedby="birthMonth-error"
+                                    className={`w-full bg-slate-800 border ${errors.birthMonth ? 'border-red-500' : 'border-slate-700'} rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-sm`}
+                                >
+                                    <option value="">Month</option>
+                                    {BIRTH_MONTHS.map((m) => <option key={m.value} value={m.value}>{m.name}</option>)}
+                                </select>
+                                <p id="birthMonth-error" role="alert" className="mt-1 text-xs text-red-400">{errors.birthMonth}</p>
+                            </div>
+                            <div>
+                                <label htmlFor="birthYear" className="block text-sm font-medium text-slate-300 mb-1.5">Birth Year</label>
+                                <select
+                                    id="birthYear"
+                                    name="birthYear"
+                                    value={formData.birthYear}
+                                    onChange={onChange}
+                                    aria-invalid={!!errors.birthYear}
+                                    aria-describedby="birthYear-error"
+                                    className={`w-full bg-slate-800 border ${errors.birthYear ? 'border-red-500' : 'border-slate-700'} rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-sm`}
+                                >
+                                    <option value="">Year</option>
+                                    {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+                                </select>
+                                <p id="birthYear-error" role="alert" className="mt-1 text-xs text-red-400">{errors.birthYear}</p>
+                            </div>
                         </div>
 
                         <div>

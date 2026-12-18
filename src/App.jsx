@@ -6,6 +6,7 @@ import TutoringPage from './pages/tutoringPage'
 import TutorLogin from './pages/tutorLogin'
 import { Route, Routes } from 'react-router-dom'
 import ProtectedRoutes from './components/protectedRoutes/ProtectedRoutes'
+import BirthDateGate from './components/protectedRoutes/BirthDateGate'
 import Dashboard from './pages/dashboard'
 import Study from './pages/study'
 import TutorDashboard from './pages/tutorDashboard'
@@ -30,11 +31,13 @@ function App() {
         <Route path="/voiceagent" element={<VoiceAgent />} />
 
         <Route path="/" element={<ProtectedRoutes userType="student" />}>
-          <Route path='dashboard' element={<Dashboard />} />
-          <Route path='record' element={<Main />} />
-          <Route path='study' element={<Study />} />
-          <Route path='joinsession' element={<JoinSession />} />
-          <Route path="/voiceagent" element={<VoiceAgent />} />
+          <Route element={<BirthDateGate />}>
+            <Route path='dashboard' element={<Dashboard />} />
+            <Route path='record' element={<Main />} />
+            <Route path='study' element={<Study />} />
+            <Route path='joinsession' element={<JoinSession />} />
+            <Route path="/voiceagent" element={<VoiceAgent />} />
+          </Route>
         </Route>
 
         <Route path="/" element={<ProtectedRoutes userType="teacher" />}>

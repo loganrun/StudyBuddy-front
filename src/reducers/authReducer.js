@@ -26,6 +26,10 @@ const authSlice = createSlice({
     logoutError: (state, action) => {
       state.error = action.payload;
     },
+    // The server's age flags once the student has given a birth date.
+    birthDateSaved: (state, action) => {
+      if (state.user?.payload?.user) Object.assign(state.user.payload.user, action.payload);
+    },
     addNotebook: (state, action) => {
       if (state.user && state.user.payload && state.user.payload.user) {
         if (!state.user.payload.user.notebooks) {
@@ -44,5 +48,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { loginSuccess, loginError, logoutSuccess, logoutError, addNotebook, deleteNotebook } = authSlice.actions;
+export const { loginSuccess, loginError, logoutSuccess, logoutError, birthDateSaved, addNotebook, deleteNotebook } = authSlice.actions;
 export default authSlice.reducer;

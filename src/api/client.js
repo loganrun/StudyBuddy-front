@@ -19,6 +19,14 @@ export const socketOrigin = () => {
   }
 };
 
+/** Validation messages from a failed request, by field name: { email: '…' }. */
+export const fieldErrors = (err) => {
+  const list = err?.response?.data?.errors;
+  if (!Array.isArray(list)) return {};
+  // Keep the first message for each field.
+  return list.reduce((byField, { path, msg }) => ({ [path]: msg, ...byField }), {});
+};
+
 /** A message to show the user for a failed request. */
 export const errorMessage = (err, fallback = 'Something went wrong. Please try again.') => {
   if (!API_BASE) return 'The app isn’t set up to reach the server (VITE_API_BASE_URL is missing).';
