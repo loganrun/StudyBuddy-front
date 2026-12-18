@@ -20,7 +20,7 @@ const timing = ({ status, sentAt, expiresAt, reinviteBlockedUntil }) => {
   return parts;
 };
 
-const InviteRow = ({ link, onResend }) => {
+const InviteRow = ({ link, canResend, onResend }) => {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { ok, text } from the last resend
 
@@ -47,7 +47,7 @@ const InviteRow = ({ link, onResend }) => {
       </div>
       <div className="flex items-center gap-3">
         <LinkStatus status={link.status} />
-        {RESENDABLE.includes(link.status) && (
+        {canResend && RESENDABLE.includes(link.status) && (
           <button type="button" className={`${secondaryButton} h-10`} onClick={resend} disabled={busy} aria-label={`Resend the invite to ${link.email}`}>
             {busy ? 'Sending…' : 'Resend'}
           </button>
@@ -59,13 +59,14 @@ const InviteRow = ({ link, onResend }) => {
 
 /**
  * The tutor's links that aren't active: invites waiting for an answer, and
- * ended ones. `onResend(id)` resolves to a message to show, or rejects with one.
+ * ended ones. `canResend` is false while the tutor's invites are paused.
+ * `onResend(id)` resolves to a message to show, or rejects with one.
  */
-const InviteList = ({ links, onResend }) => (
+const InviteList = ({ links, canResend, onResend }) => (
   <section aria-labelledby="invites-heading" className="flex flex-col gap-2.5">
     <h3 id="invites-heading" className="m-0 text-[17px] font-bold">Invites</h3>
     <ul className="m-0 list-none rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-0">
-      {links.map((l) => <InviteRow key={l.id} link={l} onResend={onResend} />)}
+      {links.map((l) => <InviteRow key={l.id} link={l} canResend={canResend} onResend={onResend} />)}
     </ul>
   </section>
 );
@@ -80,7 +81,7 @@ const linkShape = PropTypes.shape({
   reinviteBlockedUntil: PropTypes.string, // only after a decline; may be past
 });
 
-InviteRow.propTypes = { link: linkShape.isRequired, onResend: PropTypes.func.isRequired };
-InviteList.propTypes = { links: PropTypes.arrayOf(linkShape).isRequired, onResend: PropTypes.func.isRequired };
+InviteRow.propTypes = { link: linkShape.isRequired, canResend: PropTypes.bool.isRequired, onResend: PropTypes.func.isRequired };
+InviteList.propTypes = { links: PropTypes.arrayOf(linkShape).isRequired, canResend: PropTypes.bool.isRequired, onResend: PropTypes.func.isRequired };
 
 export default InviteList;

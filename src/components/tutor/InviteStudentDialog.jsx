@@ -2,6 +2,7 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useSubjects } from '../../hooks/useSubjects';
 import { useSubmit } from '../../hooks/useSubmit';
+import { sessionTime } from '../../utils/dates';
 import Modal, { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from './Modal';
 
 const chip = (on) =>
@@ -9,12 +10,21 @@ const chip = (on) =>
     on ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--hover)]'
   }`;
 
+// What the tutor can still send. The server has the final say when they do.
+const allowanceText = ({ remaining, perDay, leftToday, maxPending, availableAt }) => {
+  if (!leftToday) return `You’ve reached your limit of ${perDay} invites a day. You can send more from: ${sessionTime(availableAt)}.`;
+  if (!remaining) return `You have ${maxPending} invites waiting for an answer, which is the limit. You can send more once some are answered or expire.`;
+  const limits = maxPending === null ? `${perDay} a day` : `${perDay} a day, and ${maxPending} waiting for an answer at once`;
+  return `You can send ${remaining} more ${remaining === 1 ? 'invite' : 'invites'} right now. The limit is ${limits}.`;
+};
+
 /**
- * Invite a student by email for some or all subjects. Calls
+ * Invite a student by email for some or all subjects. `allowance` is what the
+ * tutor can still send, from the overview. Calls
  * `onSubmit({ email, subjects })`, where no subjects means all of them, so the
  * tutor has to pick "All subjects" on purpose.
  */
-const InviteStudentDialog = ({ onSubmit, onClose }) => {
+const InviteStudentDialog = ({ allowance, onSubmit, onClose }) => {
   const [email, setEmail] = useState('');
   const [all, setAll] = useState(false);
   const [chosen, setChosen] = useState([]);
@@ -63,6 +73,8 @@ const InviteStudentDialog = ({ onSubmit, onClose }) => {
             </p>
           )}
         </fieldset>
+        {/* With nothing left, a refusal below says the same. */}
+        {(allowance.remaining > 0 || !error) && <p className="m-0 text-sm text-[var(--muted)]">{allowanceText(allowance)}</p>}
         <ErrorText>{error}</ErrorText>
         <div className="flex justify-end gap-2.5">
           <button type="button" className={secondaryButton} onClick={onClose}>Cancel</button>
@@ -74,6 +86,13 @@ const InviteStudentDialog = ({ onSubmit, onClose }) => {
 };
 
 InviteStudentDialog.propTypes = {
+  allowance: PropTypes.shape({
+    remaining: PropTypes.number.isRequired,
+    perDay: PropTypes.number.isRequired,
+    leftToday: PropTypes.number.isRequired,
+    maxPending: PropTypes.number, // null for verified tutors: no limit
+    availableAt: PropTypes.string, // only at the daily limit
+  }).isRequired,
   onSubmit: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
 };

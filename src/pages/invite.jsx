@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Brain } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { apiClient, errorMessage } from '../api/client';
+import PublicPage from '../components/PublicPage';
 import TeacherInviteCard from '../components/TeacherInviteCard';
 import { secondaryButton, solidButton } from '../components/tutor/Modal';
 import { logoutSuccess } from '../reducers/authReducer';
-import { THEMES, useDarkMode } from '../theme/appTheme';
 
 const cardClass = 'flex flex-col items-center gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-6 text-center sm:p-8';
 const titleClass = 'm-0 text-2xl font-extrabold leading-tight';
@@ -21,7 +20,6 @@ const Invite = () => {
   const { pathname, search } = useLocation();
   const dispatch = useDispatch();
   const loginToken = useSelector((state) => state.auth.user?.token);
-  const [darkMode] = useDarkMode();
   const [invite, setInvite] = useState(null);
   const [error, setError] = useState(null); // { code, message }
   const [answer, setAnswer] = useState(''); // the link's status once answered
@@ -97,18 +95,9 @@ const Invite = () => {
   }
 
   return (
-    <div
-      style={THEMES[darkMode ? 'dark' : 'light']}
-      className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[var(--bg)] p-4 font-['Inter',system-ui,sans-serif] text-[var(--ink)]"
-    >
-      <div className="flex items-center gap-2.5">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)]">
-          <Brain className="h-6 w-6 text-white" aria-hidden="true" />
-        </span>
-        <span className="text-xl font-extrabold tracking-tight">Study Buddy</span>
-      </div>
+    <PublicPage>
       <main className="flex w-full max-w-[480px] flex-col gap-4">{content}</main>
-    </div>
+    </PublicPage>
   );
 };
 

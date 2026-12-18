@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Brain, CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
+import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiClient, errorMessage } from '../api/client';
+import PublicPage from '../components/PublicPage';
 import { secondaryButton, solidButton } from '../components/tutor/Modal';
-import { THEMES, useDarkMode } from '../theme/appTheme';
 
 const ERROR_TITLES = {
   used: 'This link was already used',
@@ -17,7 +17,6 @@ const ConfirmEmail = () => {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
   const loggedIn = useSelector((state) => !!state.tutorauth.tutor?.token);
-  const [darkMode] = useDarkMode();
   const [result, setResult] = useState({ status: 'working' }); // status: working | done | error
   const sentToken = useRef(null);
 
@@ -46,17 +45,7 @@ const ConfirmEmail = () => {
   }[status];
 
   return (
-    <div
-      style={THEMES[darkMode ? 'dark' : 'light']}
-      className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[var(--bg)] p-4 font-['Inter',system-ui,sans-serif] text-[var(--ink)]"
-    >
-      <div className="flex items-center gap-2.5">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)]">
-          <Brain className="h-6 w-6 text-white" aria-hidden="true" />
-        </span>
-        <span className="text-xl font-extrabold tracking-tight">Study Buddy</span>
-      </div>
-
+    <PublicPage>
       <main className="flex w-full max-w-[460px] flex-col items-center gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-6 text-center sm:p-8">
         {status === 'working' && <LoaderCircle className="h-10 w-10 animate-spin text-[var(--muted)]" aria-hidden="true" />}
         {status === 'done' && <CircleCheck className="h-10 w-10 text-[var(--ok-ink)]" aria-hidden="true" />}
@@ -79,7 +68,7 @@ const ConfirmEmail = () => {
           </div>
         )}
       </main>
-    </div>
+    </PublicPage>
   );
 };
 

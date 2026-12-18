@@ -15,6 +15,7 @@ import JoinSession from './pages/joinSession'
 import VoiceAgent from './pages/voiceAgent'
 import ConfirmEmail from './pages/confirmEmail'
 import Invite from './pages/invite'
+import ReportInvite from './pages/reportInvite'
 import './App.css'
 
 function App() {
@@ -29,6 +30,7 @@ function App() {
         {/* <Route path="/login" element={<Login />} /> */}
         <Route path="/tutorlogin" element={<TutorLogin />} />
         <Route path="/confirm-email" element={<ConfirmEmail />} />
+        <Route path="/report-invite" element={<ReportInvite />} />
         {/* Public: the page itself asks the student to log in. */}
         <Route element={<BirthDateGate />}>
           <Route path="/invite" element={<Invite />} />

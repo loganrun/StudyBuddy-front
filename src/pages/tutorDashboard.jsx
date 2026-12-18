@@ -31,7 +31,7 @@ const TutorDashboard = () => {
   const api = useMemo(() => apiClient(token), [token]);
 
   const [darkMode, setDarkMode] = useDarkMode();
-  const [data, setData] = useState({ students: [], links: [], groups: [], sessions: [] });
+  const [data, setData] = useState({ students: [], links: [], groups: [], sessions: [], invites: null });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
@@ -53,6 +53,7 @@ const TutorDashboard = () => {
       const stillActive = (ids) => ids.filter((id) => active.has(id));
       setSelected(stillActive);
       setGrouping((g) => g && { studentIds: stillActive(g.studentIds) });
+      if (overview.invites.frozen) setInvitingStudent(false);
       setLoadError('');
     } catch (err) {
       setLoadError(errorMessage(err, 'Couldn’t load your students.'));
@@ -79,9 +80,9 @@ const TutorDashboard = () => {
     }
   };
 
-  // For requests that name students or groups. A refusal can mean a student's
-  // link ended while the page was open, so load the lists again.
-  const callWithPicks = async (fn, fallback) => {
+  // For requests refused when this page is out of date, e.g. a student's link
+  // ended or the tutor's invites were paused meanwhile: load everything again.
+  const callAndRefresh = async (fn, fallback) => {
     try {
       return await fn();
     } catch (err) {
@@ -92,7 +93,8 @@ const TutorDashboard = () => {
     }
   };
 
-  const { students, links, groups, sessions } = data;
+  const { students, links, groups, sessions, invites: allowance } = data;
+  const frozen = !!allowance?.frozen;
   const groupById = useMemo(() => new Map(groups.map((g) => [String(g.id), g])), [groups]);
   const activeGroup = tab === 'all' ? null : groupById.get(tab);
 
@@ -128,7 +130,7 @@ const TutorDashboard = () => {
     });
 
   const createSession = async (form) => {
-    const session = await callWithPicks(() => api.post('/tutorPortal/sessions', form).then((r) => r.data), 'Couldn’t create the session.');
+    const session = await callAndRefresh(() => api.post('/tutorPortal/sessions', form).then((r) => r.data), 'Couldn’t create the session.');
     setInvite(null);
     setSelected([]);
     if (session.status === 'live') return enterRoom(session);
@@ -155,7 +157,8 @@ const TutorDashboard = () => {
   };
 
   const inviteStudent = async (form) => {
-    const { data: sent } = await call(() => api.post('/tutorPortal/invites', form), 'Couldn’t send the invite.');
+    setNotice(''); // an earlier “Invite sent” isn't about this one
+    const { data: sent } = await callAndRefresh(() => api.post('/tutorPortal/invites', form), 'Couldn’t send the invite.');
     setInvitingStudent(false);
     setNotice(sent.msg); // the same whether or not the student has an account
     await load();
@@ -173,10 +176,10 @@ const TutorDashboard = () => {
   const saveGroup = async ({ groupId, name }) => {
     const ids = grouping.studentIds;
     if (name) {
-      const group = await callWithPicks(() => api.post('/tutorPortal/groups', { name, studentIds: ids }).then((r) => r.data), 'Couldn’t create the group.');
+      const group = await callAndRefresh(() => api.post('/tutorPortal/groups', { name, studentIds: ids }).then((r) => r.data), 'Couldn’t create the group.');
       setTab(String(group.id));
     } else {
-      await callWithPicks(() => api.patch(`/tutorPortal/groups/${groupId}`, { add: ids }), 'Couldn’t update the group.');
+      await callAndRefresh(() => api.patch(`/tutorPortal/groups/${groupId}`, { add: ids }), 'Couldn’t update the group.');
     }
     setGrouping(null);
     setSelected([]);
@@ -341,11 +344,19 @@ const TutorDashboard = () => {
                 <Search className="h-[18px] w-[18px] flex-none" aria-hidden="true" />
                 <input id="stu-search" type="search" placeholder="Search students" aria-label="Search students" value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-[var(--ink)] placeholder:text-[var(--muted)] focus:ring-0" />
               </label>
-              <button type="button" className={secondaryButton} onClick={() => setInvitingStudent(true)} disabled={loading || !!loadError}>
-                <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" /> Invite a student
-              </button>
+              {!frozen && (
+                <button type="button" className={secondaryButton} onClick={() => setInvitingStudent(true)} disabled={loading || !allowance}>
+                  <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" /> Invite a student
+                </button>
+              )}
             </div>
           </div>
+
+          {frozen && (
+            <p className="m-0 rounded-xl bg-[var(--flame-soft)] px-4 py-3 text-[15px] text-[var(--flame-ink)]">
+              <strong>You can’t invite students right now.</strong> Your invites are paused while we review reports about them. Your connected students aren’t affected.
+            </p>
+          )}
 
           <div role="group" aria-label="Filter by group" className="flex flex-wrap items-center gap-2">
             <button type="button" aria-pressed={tab === 'all'} className={tabClass(tab === 'all')} onClick={() => setTab('all')}>
@@ -453,7 +464,7 @@ const TutorDashboard = () => {
             {!loading && shown.length === 0 && (
               <p className="m-0 px-4 py-6 text-[15px] text-[var(--muted)]">
                 {students.length === 0
-                  ? 'No students yet. Invite one, and they’re listed here once they accept.'
+                  ? `No students yet.${frozen ? '' : ' Invite one, and they’re listed here once they accept.'}`
                   : activeGroup && !query
                     ? 'No one is in this group yet. Select students under All students, then Add to group.'
                     : 'No students match.'}
@@ -461,7 +472,7 @@ const TutorDashboard = () => {
             )}
           </div>
 
-          {tab === 'all' && openInvites.length > 0 && <InviteList links={openInvites} onResend={resendInvite} />}
+          {tab === 'all' && openInvites.length > 0 && <InviteList links={openInvites} canResend={!frozen} onResend={resendInvite} />}
         </section>
       </main>
 
@@ -476,7 +487,7 @@ const TutorDashboard = () => {
           onClose={() => setInvite(null)}
         />
       )}
-      {invitingStudent && <InviteStudentDialog onSubmit={inviteStudent} onClose={() => setInvitingStudent(false)} />}
+      {invitingStudent && <InviteStudentDialog allowance={allowance} onSubmit={inviteStudent} onClose={() => setInvitingStudent(false)} />}
       {grouping && <GroupDialog groups={groups} count={grouping.studentIds.length} onSubmit={saveGroup} onClose={() => setGrouping(null)} />}
       {panelStudent && (
         <StudentPanel
