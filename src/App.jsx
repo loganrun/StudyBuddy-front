@@ -4,7 +4,6 @@ import LoginPage from './pages/loginPage'
 import LandingPage from './pages/landingPage'
 import TutoringPage from './pages/tutoringPage'
 import TutorLogin from './pages/tutorLogin'
-import TutorSignup from './pages/tutorSignup'
 import { Route, Routes } from 'react-router-dom'
 import ProtectedRoutes from './components/protectedRoutes/ProtectedRoutes'
 import AccountGate from './components/protectedRoutes/AccountGate'
@@ -35,8 +34,8 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         {/* <Route path="/login" element={<Login />} /> */}
-        <Route path="/tutorlogin" element={<TutorLogin />} />
-        <Route path="/tutorsignup" element={<TutorSignup />} />
+        <Route path="/tutorlogin" element={<TutorLogin key="login" />} />
+        <Route path="/tutorsignup" element={<TutorLogin key="signup" initialTab="signup" />} />
         <Route path="/confirm-email" element={<ConfirmEmail />} />
         <Route path="/report-invite" element={<ReportInvite />} />
         <Route path="/parent-approval" element={<ParentApproval />} />

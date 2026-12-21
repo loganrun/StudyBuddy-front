@@ -15,7 +15,6 @@ const LandingPage = () => {
         <div className="hidden md:flex items-center gap-6">
           <a href="#features" className="text-slate-300 hover:text-white transition-colors">Features</a>
           <a href="#how-it-works" className="text-slate-300 hover:text-white transition-colors">How it Works</a>
-          <Link to="/tutorlogin" className="text-slate-300 hover:text-white transition-colors">Tutor Login</Link>
           <Link
             to="/tutorsignup"
             className="inline-flex items-center gap-2 rounded-full border border-indigo-400/40 px-4 py-2 font-medium text-indigo-300 transition-colors hover:border-indigo-300 hover:bg-indigo-500/10 hover:text-white"
