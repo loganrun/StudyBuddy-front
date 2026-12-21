@@ -275,7 +275,7 @@ const LandingPage = () => {
             © {new Date().getFullYear()} Study Buddy. All rights reserved.
           </div>
           <div className="flex gap-6">
-            <a href="#" className="text-slate-400 hover:text-white transition-colors">Privacy</a>
+            <Link to="/privacy" className="text-slate-400 hover:text-white transition-colors">Privacy</Link>
             <a href="#" className="text-slate-400 hover:text-white transition-colors">Terms</a>
             <a href="#" className="text-slate-400 hover:text-white transition-colors">Contact</a>
           </div>
