@@ -232,10 +232,10 @@ export const TutorLogo = () => (
  * they don't change the page. Always dark, to sit on the tutor login page.
  *
  * Other pages built from the same parts (the /join page) can pass a `heading`
- * shown above the tabs, their own `panels` for each tab, and control the tab
+ * shown above the tabs, their own `panels` for each tab, a `footer` below them, and control the tab
  * with `tab` and `onTabChange`. Without them it's the tutor login card.
  */
-const TutorAccessCard = ({ initialTab = 'login', heading, panels, tab: controlledTab, onTabChange }) => {
+const TutorAccessCard = ({ initialTab = 'login', heading, panels, footer, tab: controlledTab, onTabChange }) => {
   const [ownTab, setOwnTab] = useState(initialTab);
   const tab = controlledTab ?? ownTab;
   const selectTab = onTabChange ?? setOwnTab;
@@ -270,6 +270,7 @@ const TutorAccessCard = ({ initialTab = 'login', heading, panels, tab: controlle
         <div role="tabpanel" id="tutor-tab-panel" aria-labelledby={`tutor-tab-${tab}`}>
           {panel}
         </div>
+        {footer}
       </main>
     </div>
   );
@@ -279,6 +280,7 @@ TutorAccessCard.propTypes = {
   initialTab: PropTypes.oneOf(['login', 'signup']),
   heading: PropTypes.node,
   panels: PropTypes.shape({ login: PropTypes.node, signup: PropTypes.node }),
+  footer: PropTypes.node,
   tab: PropTypes.oneOf(['login', 'signup']),
   onTabChange: PropTypes.func,
 };

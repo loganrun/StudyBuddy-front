@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiClient, errorMessage } from '../api/client';
+import { ConfirmDialog } from '../components/tutor/MemberDialogs';
 import { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from '../components/tutor/Modal';
 import TutorAccessCard, { PasswordInput, TutorLogo } from '../components/tutor/TutorAccessCard';
 import TutorAccessLayout from '../components/tutor/TutorAccessLayout';
@@ -182,8 +183,35 @@ const REFUSALS = {
 };
 
 /**
+ * "Decline this invite", under the tabs, for anyone with the link: no login is
+ * needed. Asks once, naming the organization, before declining.
+ */
+const DeclineInvite = ({ organizationName, onDecline }) => {
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="flex justify-center border-t border-[var(--line)] pt-4">
+      <button type="button" className="text-sm font-semibold text-[var(--muted)] underline hover:text-[var(--ink)]" onClick={() => setAsking(true)}>
+        Decline this invite
+      </button>
+      {asking && (
+        <ConfirmDialog
+          title={`Decline the invite from ${organizationName}?`}
+          body="You won’t join the organization, and this link will stop working. You don’t need an account to decline."
+          confirmLabel="Decline invite"
+          danger
+          onConfirm={onDecline}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </div>
+  );
+};
+DeclineInvite.propTypes = { organizationName: PropTypes.string.isRequired, onDecline: PropTypes.func.isRequired };
+
+/**
  * Opened from an organization invite email: /join?token=… Public. Says who
- * invited them and as what, with Log in and Sign up tabs (Sign up first).
+ * invited them and as what, with Log in and Sign up tabs (Sign up first), and
+ * lets anyone with the link decline it.
  */
 const Join = () => {
   useNoReferrer();
@@ -192,6 +220,7 @@ const Join = () => {
   const [invite, setInvite] = useState(null); // { organization: { id, name }, role, email, expiresAt }
   const [error, setError] = useState(null); // { code, message }
   const [tab, setTab] = useState('signup');
+  const [declined, setDeclined] = useState(''); // the organization's name, once declined here
 
   const load = useCallback(async () => {
     setError(null);
@@ -209,10 +238,29 @@ const Join = () => {
     else setError({ code: 'invalid', message: 'This invite link isn’t complete. Open it again from the email.' });
   }, [token, load]);
 
+  // Rejects with a message for the dialog to show, except `closed`, which
+  // replaces the page: the invite was answered or cancelled meanwhile.
+  const decline = async () => {
+    try {
+      const { data } = await apiClient().post('/organization-invites/decline', { token });
+      setDeclined(data.organization.name);
+    } catch (err) {
+      const code = err.response?.data?.code;
+      if (code in REFUSALS) setError({ code, message: errorMessage(err) });
+      else throw new Error(errorMessage(err, 'Couldn’t decline the invite.'));
+    }
+  };
+
   const home = <Link to="/" className={`${solidButton} no-underline`}>Go to the home page</Link>;
 
   let content;
-  if (error) {
+  if (declined) {
+    content = (
+      <Notice role="status" title="Invite declined" text={`You won’t join ${declined}. If you change your mind, ask the organization’s admin to invite you again.`}>
+        {home}
+      </Notice>
+    );
+  } else if (error) {
     content = (
       <Notice role="alert" title={REFUSALS[error.code] || 'Can’t show this invite'} text={error.message}>
         {!REFUSALS[error.code] && <button type="button" className={secondaryButton} onClick={load}>Try again</button>}
@@ -235,6 +283,7 @@ const Join = () => {
           signup: <JoinSignupFields email={email} onUseLogin={() => setTab('login')} />,
           login: <JoinLoginFields />,
         }}
+        footer={<DeclineInvite organizationName={organization.name} onDecline={decline} />}
       />
     );
   } else {
