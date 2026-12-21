@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { apiClient, errorMessage } from '../api/client';
+import { apiClient, errorMessage, fieldErrors } from '../api/client';
 import { ConfirmDialog } from '../components/tutor/MemberDialogs';
 import { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from '../components/tutor/Modal';
 import TutorAccessCard, { PasswordInput, TutorLogo } from '../components/tutor/TutorAccessCard';
@@ -12,8 +12,6 @@ import { THEMES } from '../theme/appTheme';
 
 const cardClass = 'flex w-full max-w-[460px] flex-col gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-6 text-center sm:p-8';
 
-// Shown when the signup form is sent, until sign-up-and-accept is wired up (#22).
-const NOT_YET = 'Joining from this page isn’t switched on yet.';
 
 /**
  * Keeps this page's address, which carries the invite token, out of the
@@ -34,11 +32,12 @@ const roleText = (role) => (role === 'admin' ? 'an admin' : 'a teacher');
 
 /**
  * The Log in tab: an ordinary tutor login, with any email. Once logged in the
- * page stays on the invite and offers to accept it.
+ * page stays on the invite and offers to accept it. `notice` says why they
+ * were sent here, such as signup finding an account with the invited email.
  */
-const JoinLoginFields = () => {
+const JoinLoginFields = ({ notice = '', initialEmail = '' }) => {
   const dispatch = useDispatch();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ email: initialEmail, password: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -74,6 +73,9 @@ const JoinLoginFields = () => {
         <p className="m-0 text-[15px] text-[var(--muted)]">Already tutoring on StudyBuddy? Log in with your account, even if it uses a different email.</p>
       </div>
 
+      {notice && !error && (
+        <p role="status" className="m-0 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-sm font-medium text-[var(--accent-ink)]">{notice}</p>
+      )}
       <ErrorText>{error}</ErrorText>
 
       <div>
@@ -92,6 +94,7 @@ const JoinLoginFields = () => {
     </form>
   );
 };
+JoinLoginFields.propTypes = { notice: PropTypes.string, initialEmail: PropTypes.string };
 
 const SIGNUP_FIELDS = ['firstName', 'lastName', 'password'];
 
@@ -101,10 +104,16 @@ const signupProblems = ({ firstName, lastName, password }) => ({
   ...(password.length < 6 && { password: 'Use at least 6 characters' }),
 });
 
-/** The Sign up tab: the invited email is fixed, so only names and a password. */
-const JoinSignupFields = ({ email, onUseLogin }) => {
+/**
+ * The Sign up tab: the invited email is fixed, so only names and a password.
+ * Creates the account, already confirmed, and accepts the invite in one step.
+ * `onJoined(data)` gets the signup answer; `onAccountExists(message)` and
+ * `onRefused({ code, message })` handle the API's refusals.
+ */
+const JoinSignupFields = ({ email, token, onUseLogin, onJoined, onAccountExists, onRefused }) => {
   const [form, setForm] = useState({ firstName: '', lastName: '', password: '' });
   const [errors, setErrors] = useState({}); // by field, plus `general`
+  const [saving, setSaving] = useState(false);
 
   const onChange = (e) => {
     const { name, value } = e.target;
@@ -112,7 +121,7 @@ const JoinSignupFields = ({ email, onUseLogin }) => {
     setErrors((errs) => ({ ...errs, [name]: '', general: '' }));
   };
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     const found = signupProblems(form);
     if (Object.keys(found).length) {
@@ -120,7 +129,22 @@ const JoinSignupFields = ({ email, onUseLogin }) => {
       document.getElementById(`join-signup-${SIGNUP_FIELDS.find((f) => found[f])}`)?.focus();
       return;
     }
-    setErrors({ general: NOT_YET });
+    setErrors({});
+    setSaving(true);
+    let data;
+    try {
+      ({ data } = await apiClient().post('/organization-invites/signup', { token, ...form }));
+    } catch (err) {
+      setSaving(false);
+      const code = err.response?.data?.code;
+      if (code === 'account_exists') return onAccountExists(errorMessage(err));
+      if (code in REFUSALS) return onRefused({ code, message: errorMessage(err) });
+      const byField = fieldErrors(err);
+      setErrors(SIGNUP_FIELDS.some((f) => byField[f]) ? byField : { general: errorMessage(err, 'Couldn’t create your account.') });
+      return undefined;
+    }
+    onJoined(data);
+    return undefined;
   };
 
   const field = (name, label, props = {}) => (
@@ -179,11 +203,20 @@ const JoinSignupFields = ({ email, onUseLogin }) => {
         <p id="join-signup-password-error" role="alert" className="m-0 mt-1 text-sm text-[var(--danger)]">{errors.password}</p>
       </div>
 
-      <button type="submit" className={`${solidButton} w-full`}>Create account and join</button>
+      <button type="submit" className={`${solidButton} w-full`} disabled={saving}>
+        {saving ? 'Creating your account…' : 'Create account and join'}
+      </button>
     </form>
   );
 };
-JoinSignupFields.propTypes = { email: PropTypes.string.isRequired, onUseLogin: PropTypes.func.isRequired };
+JoinSignupFields.propTypes = {
+  email: PropTypes.string.isRequired,
+  token: PropTypes.string.isRequired,
+  onUseLogin: PropTypes.func.isRequired,
+  onJoined: PropTypes.func.isRequired,
+  onAccountExists: PropTypes.func.isRequired,
+  onRefused: PropTypes.func.isRequired,
+};
 
 /** The logo and a card without tabs, on the tutor access card's dark theme. */
 const PlainCard = ({ children, role }) => (
@@ -345,6 +378,7 @@ const Join = () => {
   const [error, setError] = useState(null); // { code, message }
   const [tab, setTab] = useState('signup');
   const [declined, setDeclined] = useState(''); // the organization's name, once declined here
+  const [loginNotice, setLoginNotice] = useState(''); // why the Log in tab was opened for them
 
   const load = useCallback(async () => {
     setError(null);
@@ -404,6 +438,13 @@ const Join = () => {
     navigate(data.role === 'admin' ? `/organization/${data.organization.id}` : '/tutordashboard', { state: { notice } });
   };
 
+  // After signing up here: logged in, confirmed and a member, so on as after accepting.
+  const onSignedUp = ({ token: newLogin, payload, organization }) => {
+    dispatch(loginSuccess({ token: newLogin, payload })); // in the same shape as the login response
+    const notice = `You joined ${organization.name}.`;
+    navigate(organization.role === 'admin' ? `/organization/${organization.id}` : '/tutordashboard', { state: { notice } });
+  };
+
   // Rejects with a message for the dialog to show, except `closed`, which
   // replaces the page: the invite was answered or cancelled meanwhile.
   const decline = async () => {
@@ -453,8 +494,20 @@ const Join = () => {
         onTabChange={setTab}
         heading={inviteHeading(invite)}
         panels={{
-          signup: <JoinSignupFields email={email} onUseLogin={() => setTab('login')} />,
-          login: <JoinLoginFields />,
+          signup: (
+            <JoinSignupFields
+              email={email}
+              token={token}
+              onUseLogin={() => setTab('login')}
+              onJoined={onSignedUp}
+              onAccountExists={(message) => {
+                setLoginNotice(message);
+                setTab('login');
+              }}
+              onRefused={setError}
+            />
+          ),
+          login: <JoinLoginFields notice={loginNotice} initialEmail={loginNotice ? email : ''} />,
         }}
         footer={<DeclineInvite organizationName={organization.name} onDecline={decline} />}
       />
