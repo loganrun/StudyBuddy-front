@@ -241,7 +241,7 @@ Notice.propTypes = { title: PropTypes.string.isRequired, text: PropTypes.string,
 const REFUSALS = {
   invalid: 'This link isn’t valid',
   expired: 'Link expired',
-  closed: 'This invite is no longer open',
+  closed: 'This link no longer works', // answered (accepted or declined) or cancelled
 };
 
 /**

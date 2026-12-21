@@ -75,6 +75,8 @@ const Organization = () => {
   const [moving, setMoving] = useState(null); // the student being moved
   const [removing, setRemoving] = useState(null); // the student being removed
   const [changing, setChanging] = useState(null); // { member, action: 'admin' | 'teacher' | 'remove' }
+  const [resending, setResending] = useState(''); // the ID of the invite being sent again
+  const [resendError, setResendError] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -159,7 +161,24 @@ const Organization = () => {
     else setNotice(member.status === 'invited' ? `Cancelled the invite to ${name}.` : `Removed ${name}.`);
   };
 
-  const ask = (member, action) => setChanging({ member, action });
+  // Sends an open invite again, with a new link; the old one stops working.
+  const resend = async (member) => {
+    setResending(member.id);
+    setResendError('');
+    try {
+      await send(() => api.post(`${base}/members/${member.id}/resend`), 'Couldn’t send the invite again.');
+      setNotice(`Sent the invite to ${member.email} again.`);
+    } catch (err) {
+      setResendError(err.message);
+    } finally {
+      setResending('');
+    }
+  };
+
+  const ask = (member, action) => {
+    setResendError('');
+    setChanging({ member, action });
+  };
   const rowButton = 'h-10 px-2 text-sm font-semibold';
 
   return (
@@ -195,6 +214,7 @@ const Organization = () => {
               </button>
             </div>
             {notice && <p role="status" className="m-0 rounded-xl bg-[var(--accent-soft)] px-4 py-2.5 text-[15px] text-[var(--accent-ink)]">{notice}</p>}
+            <ErrorText>{resendError}</ErrorText>
             <ul className="m-0 list-none rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-0">
               {organization.members.map((m) => {
                 const name = nameOf(m);
@@ -207,7 +227,8 @@ const Organization = () => {
                       <p className="m-0 break-words text-[13px] text-[var(--muted)]">
                         {[
                           m.tutor && (m.tutor.email || m.email),
-                          m.status === 'invited' && `Waiting for an answer since ${shortDate(m.since)}`,
+                          m.status === 'invited' && `Sent ${shortDate(m.sentAt || m.since)}`,
+                          m.status === 'active' && `Joined ${shortDate(m.since)}`,
                           m.status === 'declined' && `Declined ${shortDate(m.since)}`,
                         ].filter(Boolean).join(' · ')}
                       </p>
@@ -222,11 +243,23 @@ const Organization = () => {
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      {m.status === 'invited' && <span className={`${pillClass} bg-[var(--accent-soft)] text-[var(--accent-ink)]`}>Invited</span>}
+                      {m.status === 'invited' && !m.linkExpired && <span className={`${pillClass} bg-[var(--accent-soft)] text-[var(--accent-ink)]`}>Invited</span>}
+                      {m.status === 'invited' && m.linkExpired && <span className={`${pillClass} bg-[var(--flame-soft)] text-[var(--flame-ink)]`}>Link expired</span>}
                       {m.status === 'declined' && <span className={`${pillClass} bg-[var(--chip)] text-[var(--muted)]`}>Declined</span>}
                       <span className={`${pillClass} bg-[var(--chip)]`}>{m.role === 'admin' ? 'Admin' : 'Teacher'}</span>
                       {m.status !== 'declined' && (
                         <>
+                          {m.status === 'invited' && (
+                            <button
+                              type="button"
+                              className={`${rowButton} text-[var(--accent-ink)] disabled:opacity-50`}
+                              onClick={() => resend(m)}
+                              disabled={!!resending}
+                              aria-label={`Send the invite to ${name} again`}
+                            >
+                              {resending === m.id ? 'Sending…' : 'Resend'}
+                            </button>
+                          )}
                           <button type="button" className={`${rowButton} text-[var(--accent-ink)]`} onClick={() => ask(m, other)} aria-label={`Make ${name} ${other === 'admin' ? 'an admin' : 'a teacher'}`}>
                             Make {other}
                           </button>
