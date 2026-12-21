@@ -17,6 +17,7 @@ import JoinSession from './pages/joinSession'
 import VoiceAgent from './pages/voiceAgent'
 import ConfirmEmail from './pages/confirmEmail'
 import Invite from './pages/invite'
+import Join from './pages/join'
 import ReportInvite from './pages/reportInvite'
 import ParentApproval from './pages/parentApproval'
 import ParentWithdraw from './pages/parentWithdraw'
@@ -39,6 +40,7 @@ function App() {
         <Route path="/tutorsignup" element={<TutorLogin key="signup" initialTab="signup" />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/confirm-email" element={<ConfirmEmail />} />
+        <Route path="/join" element={<Join />} />
         <Route path="/report-invite" element={<ReportInvite />} />
         <Route path="/parent-approval" element={<ParentApproval />} />
         <Route path="/parent-withdraw" element={<ParentWithdraw />} />

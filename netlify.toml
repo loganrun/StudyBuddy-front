@@ -10,6 +10,12 @@
   to = "/index.html"
   status = 200
 
+# The organization invite page's address carries the invite token.
+[[headers]]
+  for = "/join"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+
 [build.processing]
   skip_processing = false
 [build.processing.css]

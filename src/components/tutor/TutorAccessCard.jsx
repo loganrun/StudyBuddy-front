@@ -13,7 +13,7 @@ const TABS = [
   { id: 'signup', label: 'Sign up' },
 ];
 
-const PasswordInput = ({ id, value, onChange, autoComplete, describedBy, invalid }) => {
+export const PasswordInput = ({ id, value, onChange, autoComplete, describedBy, invalid }) => {
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
@@ -217,22 +217,35 @@ const SignupFields = () => {
   );
 };
 
+/** The logo above the card. */
+export const TutorLogo = () => (
+  <div className="flex items-center gap-2.5">
+    <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)]">
+      <Brain className="h-6 w-6 text-white" aria-hidden="true" />
+    </span>
+    <span className="text-xl font-extrabold tracking-tight">Study Buddy</span>
+  </div>
+);
+
 /**
  * Logo and card with Log in | Sign up tabs. The tabs switch the form in place;
  * they don't change the page. Always dark, to sit on the tutor login page.
+ *
+ * Other pages built from the same parts (the /join page) can pass a `heading`
+ * shown above the tabs, their own `panels` for each tab, and control the tab
+ * with `tab` and `onTabChange`. Without them it's the tutor login card.
  */
-const TutorAccessCard = ({ initialTab = 'login' }) => {
-  const [tab, setTab] = useState(initialTab);
+const TutorAccessCard = ({ initialTab = 'login', heading, panels, tab: controlledTab, onTabChange }) => {
+  const [ownTab, setOwnTab] = useState(initialTab);
+  const tab = controlledTab ?? ownTab;
+  const selectTab = onTabChange ?? setOwnTab;
+  const panel = panels ? panels[tab] : tab === 'login' ? <LoginFields /> : <SignupFields />;
   return (
     <div style={THEMES.dark} className="flex w-full flex-col items-center gap-6 font-['Inter',system-ui,sans-serif] text-[var(--ink)]">
-      <div className="flex items-center gap-2.5">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)]">
-          <Brain className="h-6 w-6 text-white" aria-hidden="true" />
-        </span>
-        <span className="text-xl font-extrabold tracking-tight">Study Buddy</span>
-      </div>
+      <TutorLogo />
 
       <main className="flex w-full max-w-[460px] flex-col gap-5 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8">
+        {heading}
         <div role="tablist" aria-label="Tutor account" className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--hover)] p-1">
           {TABS.map(({ id, label }) => (
             <button
@@ -242,7 +255,7 @@ const TutorAccessCard = ({ initialTab = 'login' }) => {
               id={`tutor-tab-${id}`}
               aria-selected={tab === id}
               aria-controls="tutor-tab-panel"
-              onClick={() => setTab(id)}
+              onClick={() => selectTab(id)}
               className={
                 'flex h-10 items-center justify-center rounded-lg text-[15px] font-semibold transition-colors ' +
                 (tab === id
@@ -255,13 +268,19 @@ const TutorAccessCard = ({ initialTab = 'login' }) => {
           ))}
         </div>
         <div role="tabpanel" id="tutor-tab-panel" aria-labelledby={`tutor-tab-${tab}`}>
-          {tab === 'login' ? <LoginFields /> : <SignupFields />}
+          {panel}
         </div>
       </main>
     </div>
   );
 };
 
-TutorAccessCard.propTypes = { initialTab: PropTypes.oneOf(['login', 'signup']) };
+TutorAccessCard.propTypes = {
+  initialTab: PropTypes.oneOf(['login', 'signup']),
+  heading: PropTypes.node,
+  panels: PropTypes.shape({ login: PropTypes.node, signup: PropTypes.node }),
+  tab: PropTypes.oneOf(['login', 'signup']),
+  onTabChange: PropTypes.func,
+};
 
 export default TutorAccessCard;
