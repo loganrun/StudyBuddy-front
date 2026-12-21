@@ -189,18 +189,73 @@ const LandingPage = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-24">
+      <section className="py-24" aria-labelledby="cta-heading">
         <div className="container mx-auto px-6">
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-12 text-center relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
-            <h2 className="text-3xl md:text-5xl font-bold mb-6 relative z-10">Ready to Boost Your Grades?</h2>
-            <p className="text-indigo-100 text-xl mb-8 max-w-2xl mx-auto relative z-10">Join thousands of students who are already learning smarter with Study Buddy.</p>
-            <Link
-              to="/signup"
-              className="inline-block bg-white text-indigo-600 hover:bg-gray-100 px-10 py-4 rounded-full font-bold text-lg transition-all transform hover:scale-105 shadow-xl relative z-10"
-            >
-              Get Started for Free
-            </Link>
+          <div className="relative overflow-hidden rounded-3xl border border-slate-700/70 bg-slate-800/60 px-8 py-12 md:px-14 md:py-16">
+            {/* Soft glows in the hero's indigo and cyan */}
+            <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-indigo-600/30 blur-3xl"></div>
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 right-0 h-72 w-72 rounded-full bg-cyan-500/20 blur-3xl"></div>
+
+            <div className="relative grid items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
+              <div>
+                <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-cyan-300">Free to start</p>
+                <h2 id="cta-heading" className="text-4xl md:text-5xl font-extrabold leading-tight text-balance">
+                  Homework help tonight.{' '}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Better grades this term.</span>
+                </h2>
+                <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300 text-pretty">
+                  Get step-by-step help from your AI study buddy whenever you’re stuck, keep your notes in one place, and join a real tutor when you need one.
+                </p>
+
+                <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <Link
+                    to="/signup"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-indigo-600 px-8 py-4 text-lg font-bold text-white shadow-lg shadow-indigo-600/25 transition-all hover:scale-105 hover:bg-indigo-500"
+                  >
+                    Start learning free <ArrowRight className="w-5 h-5" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/tutorsignup"
+                    className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 font-semibold text-slate-300 transition-colors hover:text-white"
+                  >
+                    <GraduationCap className="w-5 h-5" aria-hidden="true" /> I teach students
+                  </Link>
+                </div>
+              </div>
+
+              {/* A glimpse of a student's evening in the app */}
+              <div aria-hidden="true" className="hidden lg:block">
+                <div className="mx-auto max-w-sm rotate-1 rounded-2xl border border-slate-700 bg-slate-900/90 p-5 shadow-2xl shadow-black/40">
+                  <div className="mb-4 flex items-center justify-between">
+                    <span className="text-sm font-semibold text-white">Tonight’s plan</span>
+                    <span className="rounded-full bg-orange-500/15 px-2.5 py-1 text-xs font-semibold text-orange-300">🔥 6-day streak</span>
+                  </div>
+                  <ul className="space-y-2.5">
+                    <li className="flex items-center gap-3 rounded-xl bg-slate-800/80 p-3">
+                      <CheckCircle className="w-5 h-5 shrink-0 text-emerald-400" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-400 line-through">Algebra: 5 practice problems</p>
+                        <p className="text-xs text-slate-500">Done with the AI helper</p>
+                      </div>
+                    </li>
+                    <li className="flex items-center gap-3 rounded-xl bg-slate-800/80 p-3">
+                      <BookOpen className="w-5 h-5 shrink-0 text-indigo-300" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-white">Review chemistry notes</p>
+                        <p className="text-xs text-slate-400">12 flashcards ready</p>
+                      </div>
+                    </li>
+                    <li className="flex items-center gap-3 rounded-xl border border-indigo-500/40 bg-indigo-500/10 p-3">
+                      <Video className="w-5 h-5 shrink-0 text-cyan-300" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-white">Live session with your tutor</p>
+                        <p className="text-xs text-cyan-300">Today, 6:00 PM</p>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
