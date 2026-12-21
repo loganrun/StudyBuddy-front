@@ -203,7 +203,11 @@ const Organization = () => {
                     <div className="min-w-0 flex-[1_1_240px]">
                       <p className="m-0 break-words text-[15px] font-bold">{name}{isMe(m) ? ' (you)' : ''}</p>
                       <p className="m-0 break-words text-[13px] text-[var(--muted)]">
-                        {[m.tutor && m.email, m.status === 'invited' && `Waiting for an answer since ${shortDate(m.since)}`].filter(Boolean).join(' · ')}
+                        {[
+                          m.tutor && m.email,
+                          m.status === 'invited' && `Waiting for an answer since ${shortDate(m.since)}`,
+                          m.status === 'declined' && `Declined ${shortDate(m.since)}`,
+                        ].filter(Boolean).join(' · ')}
                       </p>
                       {totals && (
                         <p className="m-0 mt-0.5 text-[13px]">
@@ -213,13 +217,18 @@ const Organization = () => {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {m.status === 'invited' && <span className={`${pillClass} bg-[var(--accent-soft)] text-[var(--accent-ink)]`}>Invited</span>}
+                      {m.status === 'declined' && <span className={`${pillClass} bg-[var(--chip)] text-[var(--muted)]`}>Declined</span>}
                       <span className={`${pillClass} bg-[var(--chip)]`}>{m.role === 'admin' ? 'Admin' : 'Teacher'}</span>
-                      <button type="button" className={`${rowButton} text-[var(--accent-ink)]`} onClick={() => ask(m, other)} aria-label={`Make ${name} ${other === 'admin' ? 'an admin' : 'a teacher'}`}>
-                        Make {other}
-                      </button>
-                      <button type="button" className={`${rowButton} text-[var(--danger)]`} onClick={() => ask(m, 'remove')} aria-label={m.status === 'invited' ? `Cancel the invite to ${name}` : `Remove ${name}`}>
-                        {m.status === 'invited' ? 'Cancel invite' : 'Remove'}
-                      </button>
+                      {m.status !== 'declined' && (
+                        <>
+                          <button type="button" className={`${rowButton} text-[var(--accent-ink)]`} onClick={() => ask(m, other)} aria-label={`Make ${name} ${other === 'admin' ? 'an admin' : 'a teacher'}`}>
+                            Make {other}
+                          </button>
+                          <button type="button" className={`${rowButton} text-[var(--danger)]`} onClick={() => ask(m, 'remove')} aria-label={m.status === 'invited' ? `Cancel the invite to ${name}` : `Remove ${name}`}>
+                            {m.status === 'invited' ? 'Cancel invite' : 'Remove'}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </li>
                 );
