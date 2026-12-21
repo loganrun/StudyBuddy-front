@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, NavLink } from 'react-router-dom'
 import { useDispatch } from 'react-redux';
 import { loginSuccess, loginError } from '../reducers/tutorauthReducer';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft, GraduationCap, LogIn } from 'lucide-react';
@@ -82,6 +82,15 @@ function TutorLogin() {
                         </div>
                         <h1 className="text-2xl font-bold text-white">Study Buddy <span className="text-indigo-400">Tutors</span></h1>
                     </div>
+
+                    <nav aria-label="Tutor account" className="grid grid-cols-2 gap-1 bg-slate-800 border border-slate-700 rounded-xl p-1 mb-8">
+                        <NavLink to="/tutorlogin" replace className="flex h-10 items-center justify-center rounded-lg bg-indigo-600 text-white text-sm font-semibold">
+                            Log in
+                        </NavLink>
+                        <NavLink to="/tutorsignup" replace className="flex h-10 items-center justify-center rounded-lg text-slate-400 hover:text-white text-sm font-semibold transition-colors">
+                            Sign up
+                        </NavLink>
+                    </nav>
 
                     <h2 className="text-3xl font-bold text-white mb-2">Welcome Back, Tutor! 🎓</h2>
                     <p className="text-slate-400 mb-8">Ready to inspire the next generation of learners?</p>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { BookOpen, Video, Brain, ArrowRight, CheckCircle, Star, Quote } from 'lucide-react';
+import { BookOpen, Video, Brain, ArrowRight, CheckCircle, Star, Quote, GraduationCap } from 'lucide-react';
 
 const LandingPage = () => {
   return (
@@ -16,6 +16,12 @@ const LandingPage = () => {
           <a href="#features" className="text-slate-300 hover:text-white transition-colors">Features</a>
           <a href="#how-it-works" className="text-slate-300 hover:text-white transition-colors">How it Works</a>
           <Link to="/tutorlogin" className="text-slate-300 hover:text-white transition-colors">Tutor Login</Link>
+          <Link
+            to="/tutorsignup"
+            className="inline-flex items-center gap-2 rounded-full border border-indigo-400/40 px-4 py-2 font-medium text-indigo-300 transition-colors hover:border-indigo-300 hover:bg-indigo-500/10 hover:text-white"
+          >
+            <GraduationCap className="w-4 h-4" aria-hidden="true" /> Educators, start here
+          </Link>
           <div className="h-6 w-px bg-slate-700 mx-2"></div>
           <Link to="/login" className="text-slate-300 hover:text-white transition-colors font-medium">Log In</Link>
           <Link
