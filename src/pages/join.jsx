@@ -255,29 +255,54 @@ const inviteHeading = ({ organization, role }) => (
   </div>
 );
 
+const sameEmail = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+const emailText = (email) => <strong className="[overflow-wrap:anywhere]">{email}</strong>;
+
 /**
- * For a logged-in tutor: Accept and Decline, with no login form. `onAccept()`
+ * For a logged-in tutor, with no login form. With the invited email: Accept
+ * and Decline. With another email: both addresses, "Join with this account"
+ * and "Log out", and Decline under them. `onAccept(confirmDifferentEmail)`
  * rejects with a message to show here.
  */
 const AcceptInvite = ({ invite, accountEmail, onAccept, onDecline, onLogOut }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const different = !sameEmail(accountEmail, invite.email);
   const accept = async () => {
     setBusy(true);
     setError('');
     try {
-      await onAccept();
+      await onAccept(different);
     } catch (err) {
       setError(err.message);
       setBusy(false);
     }
   };
+  const logOut = <button type="button" className="font-semibold text-[var(--accent-ink)] underline" onClick={onLogOut}>Log out</button>;
+
+  if (different) {
+    return (
+      <PlainCard>
+        {inviteHeading(invite)}
+        <p className="m-0 text-[15px]">
+          This invite was sent to {emailText(invite.email)}. Join {invite.organization.name} with your account {emailText(accountEmail)}?
+        </p>
+        <ErrorText>{error}</ErrorText>
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <button type="button" className={`${solidButton} w-full sm:flex-1`} onClick={accept} disabled={busy}>
+            {busy ? 'Joining…' : 'Join with this account'}
+          </button>
+          <button type="button" className={`${secondaryButton} w-full sm:flex-1`} onClick={onLogOut} disabled={busy}>Log out</button>
+        </div>
+        <DeclineInvite organizationName={invite.organization.name} onDecline={onDecline} />
+      </PlainCard>
+    );
+  }
+
   return (
     <PlainCard>
       {inviteHeading(invite)}
-      <p className="m-0 text-[15px]">
-        You’re logged in as <strong className="[overflow-wrap:anywhere]">{accountEmail}</strong>.
-      </p>
+      <p className="m-0 text-[15px]">You’re logged in as {emailText(accountEmail)}.</p>
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-col gap-2.5 sm:flex-row">
         <button type="button" className={`${solidButton} w-full sm:flex-1`} onClick={accept} disabled={busy}>
@@ -285,15 +310,15 @@ const AcceptInvite = ({ invite, accountEmail, onAccept, onDecline, onLogOut }) =
         </button>
         <DeclineInvite organizationName={invite.organization.name} onDecline={onDecline} button disabled={busy} />
       </div>
-      <p className="m-0 text-sm text-[var(--muted)]">
-        Not you?{' '}
-        <button type="button" className="font-semibold text-[var(--accent-ink)] underline" onClick={onLogOut}>Log out</button>
-      </p>
+      <p className="m-0 text-sm text-[var(--muted)]">Not you? {logOut}</p>
     </PlainCard>
   );
 };
 AcceptInvite.propTypes = {
-  invite: PropTypes.shape({ organization: PropTypes.shape({ name: PropTypes.string.isRequired }).isRequired }).isRequired,
+  invite: PropTypes.shape({
+    email: PropTypes.string.isRequired,
+    organization: PropTypes.shape({ name: PropTypes.string.isRequired }).isRequired,
+  }).isRequired,
   accountEmail: PropTypes.string.isRequired,
   onAccept: PropTypes.func.isRequired,
   onDecline: PropTypes.func.isRequired,
@@ -304,7 +329,8 @@ AcceptInvite.propTypes = {
  * Opened from an organization invite email: /join?token=… Public. Says who
  * invited them and as what, with Log in and Sign up tabs (Sign up first), and
  * lets anyone with the link decline it. A logged-in tutor sees Accept and
- * Decline instead; the API decides whether their account may accept.
+ * Decline instead, or with another email is asked to confirm joining with
+ * that account; the API decides whether their account may accept.
  */
 const Join = () => {
   useNoReferrer();
@@ -353,15 +379,22 @@ const Join = () => {
   }, [loginToken, dispatch, attempt]);
 
   // Rejects with a message to show by the buttons, except for a link that
-  // stopped working meanwhile, which replaces the page.
-  const accept = async () => {
+  // stopped working meanwhile, which replaces the page. With
+  // `confirmDifferentEmail`, the tutor chose to join with an account whose
+  // email isn't the invited one.
+  const accept = async (confirmDifferentEmail) => {
     let data;
     try {
-      ({ data } = await apiClient(loginToken).post('/organization-invites/accept', { token }));
+      const body = confirmDifferentEmail ? { token, confirmDifferentEmail: true } : { token };
+      ({ data } = await apiClient(loginToken).post('/organization-invites/accept', body));
     } catch (err) {
-      const code = err.response?.data?.code;
+      const { code, accountEmail } = err.response?.data || {};
       if (code in REFUSALS) {
         setError({ code, message: errorMessage(err) });
+        return;
+      }
+      if (code === 'different_email' && accountEmail) {
+        setAccount((a) => ({ ...a, email: accountEmail })); // the API's view wins: ask to confirm
         return;
       }
       throw new Error(errorMessage(err, 'Couldn’t accept the invite.'));
@@ -384,6 +417,12 @@ const Join = () => {
     }
   };
 
+  // Back to the invite's Log in tab, to log in with another account.
+  const logOut = () => {
+    dispatch(logoutSuccess());
+    setTab('login');
+  };
+
   const home = <Link to="/" className={`${solidButton} no-underline`}>Go to the home page</Link>;
 
   let content;
@@ -402,7 +441,7 @@ const Join = () => {
     );
   } else if (invite && loginToken) {
     content = account ? (
-      <AcceptInvite invite={invite} accountEmail={account.email} onAccept={accept} onDecline={decline} onLogOut={() => dispatch(logoutSuccess())} />
+      <AcceptInvite invite={invite} accountEmail={account.email} onAccept={accept} onDecline={decline} onLogOut={logOut} />
     ) : (
       <Notice role="status" title="Loading your invite…" />
     );

@@ -206,11 +206,15 @@ const Organization = () => {
                       <p className="m-0 break-words text-[15px] font-bold">{name}{isMe(m) ? ' (you)' : ''}</p>
                       <p className="m-0 break-words text-[13px] text-[var(--muted)]">
                         {[
-                          m.tutor && m.email,
+                          m.tutor && (m.tutor.email || m.email),
                           m.status === 'invited' && `Waiting for an answer since ${shortDate(m.since)}`,
                           m.status === 'declined' && `Declined ${shortDate(m.since)}`,
                         ].filter(Boolean).join(' · ')}
                       </p>
+                      {/* Joined with an account whose email isn't the invited one. */}
+                      {m.tutor?.email && m.tutor.email !== m.email && (
+                        <p className="m-0 break-words text-[13px] text-[var(--muted)]">Invited as {m.email}</p>
+                      )}
                       {totals && (
                         <p className="m-0 mt-0.5 text-[13px]">
                           {plural(totals.students, 'student')} · {totals.activeLinks} connected · {plural(totals.sessions, 'session')}
