@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiClient, errorMessage } from '../api/client';
 import { ConfirmDialog } from '../components/tutor/MemberDialogs';
 import { ErrorText, fieldClass, labelClass, secondaryButton, solidButton } from '../components/tutor/Modal';
 import TutorAccessCard, { PasswordInput, TutorLogo } from '../components/tutor/TutorAccessCard';
 import TutorAccessLayout from '../components/tutor/TutorAccessLayout';
+import { emailConfirmed, loginError, loginSuccess, logoutSuccess } from '../reducers/tutorauthReducer';
 import { THEMES } from '../theme/appTheme';
 
 const cardClass = 'flex w-full max-w-[460px] flex-col gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-6 text-center sm:p-8';
 
-// Shown when a form is sent, until the join routes are wired up (#20, #22).
+// Shown when the signup form is sent, until sign-up-and-accept is wired up (#22).
 const NOT_YET = 'Joining from this page isn’t switched on yet.';
 
 /**
@@ -30,10 +32,15 @@ const useNoReferrer = () => {
 
 const roleText = (role) => (role === 'admin' ? 'an admin' : 'a teacher');
 
-/** The Log in tab: an ordinary tutor login, with any email. */
+/**
+ * The Log in tab: an ordinary tutor login, with any email. Once logged in the
+ * page stays on the invite and offers to accept it.
+ */
 const JoinLoginFields = () => {
+  const dispatch = useDispatch();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const onChange = (e) => {
     const { name, value } = e.target;
@@ -41,9 +48,23 @@ const JoinLoginFields = () => {
     setError('');
   };
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    setError(!form.email.trim() || !form.password ? 'Enter your email and password.' : NOT_YET);
+    if (!form.email.trim() || !form.password) {
+      setError('Enter your email and password.');
+      return;
+    }
+    setError('');
+    setSaving(true);
+    try {
+      const { data } = await apiClient().post('/tutorAuth', form);
+      dispatch(loginSuccess(data)); // the page then shows the invite to accept
+    } catch (err) {
+      const wrong = err.response?.status === 400;
+      setError(wrong ? 'That email and password don’t match an account.' : errorMessage(err, 'Couldn’t log you in.'));
+      dispatch(loginError(err.message));
+      setSaving(false);
+    }
   };
 
   return (
@@ -65,7 +86,9 @@ const JoinLoginFields = () => {
         <PasswordInput id="join-login-password" value={form.password} onChange={onChange} autoComplete="current-password" />
       </div>
 
-      <button type="submit" className={`${solidButton} w-full`}>Log in</button>
+      <button type="submit" className={`${solidButton} w-full`} disabled={saving}>
+        {saving ? 'Logging in…' : 'Log in'}
+      </button>
     </form>
   );
 };
@@ -162,16 +185,22 @@ const JoinSignupFields = ({ email, onUseLogin }) => {
 };
 JoinSignupFields.propTypes = { email: PropTypes.string.isRequired, onUseLogin: PropTypes.func.isRequired };
 
-/** A message in place of the card: loading, or a link that doesn't work. */
-const Notice = ({ title, text, children, role }) => (
+/** The logo and a card without tabs, on the tutor access card's dark theme. */
+const PlainCard = ({ children, role }) => (
   <div style={THEMES.dark} className="flex w-full flex-col items-center gap-6 font-['Inter',system-ui,sans-serif] text-[var(--ink)]">
     <TutorLogo />
-    <main className={cardClass} role={role}>
-      <h1 className="m-0 text-2xl font-extrabold leading-tight">{title}</h1>
-      {text && <p className="m-0 text-[15px] text-[var(--muted)]">{text}</p>}
-      {children && <div className="flex flex-wrap justify-center gap-2.5">{children}</div>}
-    </main>
+    <main className={cardClass} role={role}>{children}</main>
   </div>
+);
+PlainCard.propTypes = { children: PropTypes.node.isRequired, role: PropTypes.string };
+
+/** A message in place of the card: loading, or a link that doesn't work. */
+const Notice = ({ title, text, children, role }) => (
+  <PlainCard role={role}>
+    <h1 className="m-0 text-2xl font-extrabold leading-tight">{title}</h1>
+    {text && <p className="m-0 text-[15px] text-[var(--muted)]">{text}</p>}
+    {children && <div className="flex flex-wrap justify-center gap-2.5">{children}</div>}
+  </PlainCard>
 );
 Notice.propTypes = { title: PropTypes.string.isRequired, text: PropTypes.string, children: PropTypes.node, role: PropTypes.string };
 
@@ -184,14 +213,20 @@ const REFUSALS = {
 
 /**
  * "Decline this invite", under the tabs, for anyone with the link: no login is
- * needed. Asks once, naming the organization, before declining.
+ * needed. Asks once, naming the organization, before declining. With `button`,
+ * a Decline button beside Accept instead.
  */
-const DeclineInvite = ({ organizationName, onDecline }) => {
+const DeclineInvite = ({ organizationName, onDecline, button = false, disabled = false }) => {
   const [asking, setAsking] = useState(false);
   return (
-    <div className="flex justify-center border-t border-[var(--line)] pt-4">
-      <button type="button" className="text-sm font-semibold text-[var(--muted)] underline hover:text-[var(--ink)]" onClick={() => setAsking(true)}>
-        Decline this invite
+    <div className={button ? 'flex flex-1' : 'flex justify-center border-t border-[var(--line)] pt-4'}>
+      <button
+        type="button"
+        className={button ? `${secondaryButton} w-full` : 'text-sm font-semibold text-[var(--muted)] underline hover:text-[var(--ink)]'}
+        onClick={() => setAsking(true)}
+        disabled={disabled}
+      >
+        {button ? 'Decline' : 'Decline this invite'}
       </button>
       {asking && (
         <ConfirmDialog
@@ -206,15 +241,78 @@ const DeclineInvite = ({ organizationName, onDecline }) => {
     </div>
   );
 };
-DeclineInvite.propTypes = { organizationName: PropTypes.string.isRequired, onDecline: PropTypes.func.isRequired };
+DeclineInvite.propTypes = {
+  organizationName: PropTypes.string.isRequired,
+  onDecline: PropTypes.func.isRequired,
+  button: PropTypes.bool,
+  disabled: PropTypes.bool,
+};
+
+const inviteHeading = ({ organization, role }) => (
+  <div className="flex flex-col gap-2 text-center">
+    <h1 className="m-0 text-2xl font-extrabold leading-tight">Join {organization.name} as {roleText(role)}</h1>
+    <p className="m-0 text-[15px] text-[var(--muted)]">{organization.name} invited you to StudyBuddy.</p>
+  </div>
+);
+
+/**
+ * For a logged-in tutor: Accept and Decline, with no login form. `onAccept()`
+ * rejects with a message to show here.
+ */
+const AcceptInvite = ({ invite, accountEmail, onAccept, onDecline, onLogOut }) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const accept = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await onAccept();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <PlainCard>
+      {inviteHeading(invite)}
+      <p className="m-0 text-[15px]">
+        You’re logged in as <strong className="[overflow-wrap:anywhere]">{accountEmail}</strong>.
+      </p>
+      <ErrorText>{error}</ErrorText>
+      <div className="flex flex-col gap-2.5 sm:flex-row">
+        <button type="button" className={`${solidButton} w-full sm:flex-1`} onClick={accept} disabled={busy}>
+          {busy ? 'Joining…' : 'Accept'}
+        </button>
+        <DeclineInvite organizationName={invite.organization.name} onDecline={onDecline} button disabled={busy} />
+      </div>
+      <p className="m-0 text-sm text-[var(--muted)]">
+        Not you?{' '}
+        <button type="button" className="font-semibold text-[var(--accent-ink)] underline" onClick={onLogOut}>Log out</button>
+      </p>
+    </PlainCard>
+  );
+};
+AcceptInvite.propTypes = {
+  invite: PropTypes.shape({ organization: PropTypes.shape({ name: PropTypes.string.isRequired }).isRequired }).isRequired,
+  accountEmail: PropTypes.string.isRequired,
+  onAccept: PropTypes.func.isRequired,
+  onDecline: PropTypes.func.isRequired,
+  onLogOut: PropTypes.func.isRequired,
+};
 
 /**
  * Opened from an organization invite email: /join?token=… Public. Says who
  * invited them and as what, with Log in and Sign up tabs (Sign up first), and
- * lets anyone with the link decline it.
+ * lets anyone with the link decline it. A logged-in tutor sees Accept and
+ * Decline instead; the API decides whether their account may accept.
  */
 const Join = () => {
   useNoReferrer();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const loginToken = useSelector((state) => state.tutorauth.tutor?.token);
+  const [account, setAccount] = useState(null); // the logged-in tutor's profile, for their email
+  const [attempt, setAttempt] = useState(0); // counts "Try again", to check the account again too
   const [params] = useSearchParams();
   const token = params.get('token') || '';
   const [invite, setInvite] = useState(null); // { organization: { id, name }, role, email, expiresAt }
@@ -237,6 +335,41 @@ const Join = () => {
     if (token) load();
     else setError({ code: 'invalid', message: 'This invite link isn’t complete. Open it again from the email.' });
   }, [token, load]);
+
+  // The logged-in tutor's email isn't in the login response, so ask for it.
+  useEffect(() => {
+    setAccount(null);
+    if (!loginToken) return undefined;
+    let active = true;
+    apiClient(loginToken).get('/tutorAuth').then(
+      ({ data }) => active && setAccount(data),
+      (err) => {
+        if (!active) return;
+        if (err.response?.status === 401) dispatch(logoutSuccess()); // the login ran out: log in again here
+        else setError({ message: errorMessage(err, 'Couldn’t check your account.') });
+      },
+    );
+    return () => { active = false; };
+  }, [loginToken, dispatch, attempt]);
+
+  // Rejects with a message to show by the buttons, except for a link that
+  // stopped working meanwhile, which replaces the page.
+  const accept = async () => {
+    let data;
+    try {
+      ({ data } = await apiClient(loginToken).post('/organization-invites/accept', { token }));
+    } catch (err) {
+      const code = err.response?.data?.code;
+      if (code in REFUSALS) {
+        setError({ code, message: errorMessage(err) });
+        return;
+      }
+      throw new Error(errorMessage(err, 'Couldn’t accept the invite.'));
+    }
+    if (data.emailConfirmed) dispatch(emailConfirmed());
+    const notice = `You joined ${data.organization.name}.`;
+    navigate(data.role === 'admin' ? `/organization/${data.organization.id}` : '/tutordashboard', { state: { notice } });
+  };
 
   // Rejects with a message for the dialog to show, except `closed`, which
   // replaces the page: the invite was answered or cancelled meanwhile.
@@ -263,22 +396,23 @@ const Join = () => {
   } else if (error) {
     content = (
       <Notice role="alert" title={REFUSALS[error.code] || 'Can’t show this invite'} text={error.message}>
-        {!REFUSALS[error.code] && <button type="button" className={secondaryButton} onClick={load}>Try again</button>}
+        {!REFUSALS[error.code] && <button type="button" className={secondaryButton} onClick={() => { load(); setAttempt((n) => n + 1); }}>Try again</button>}
         {home}
       </Notice>
     );
+  } else if (invite && loginToken) {
+    content = account ? (
+      <AcceptInvite invite={invite} accountEmail={account.email} onAccept={accept} onDecline={decline} onLogOut={() => dispatch(logoutSuccess())} />
+    ) : (
+      <Notice role="status" title="Loading your invite…" />
+    );
   } else if (invite) {
-    const { organization, role, email } = invite;
+    const { organization, email } = invite;
     content = (
       <TutorAccessCard
         tab={tab}
         onTabChange={setTab}
-        heading={
-          <div className="flex flex-col gap-2 text-center">
-            <h1 className="m-0 text-2xl font-extrabold leading-tight">Join {organization.name} as {roleText(role)}</h1>
-            <p className="m-0 text-[15px] text-[var(--muted)]">{organization.name} invited you to StudyBuddy.</p>
-          </div>
-        }
+        heading={inviteHeading(invite)}
         panels={{
           signup: <JoinSignupFields email={email} onUseLogin={() => setTab('login')} />,
           login: <JoinLoginFields />,

@@ -9,6 +9,7 @@ import { ConfirmDialog, InviteMemberDialog } from '../components/tutor/MemberDia
 import { ErrorText, secondaryButton, solidButton } from '../components/tutor/Modal';
 import MoveStudentDialog from '../components/tutor/MoveStudentDialog';
 import OrganizationStudents from '../components/tutor/OrganizationStudents';
+import { useArrivalNotice } from '../hooks/useArrivalNotice';
 import { useOnReturn } from '../hooks/useOnReturn';
 import { THEMES, iconButton, useDarkMode } from '../theme/appTheme';
 import { shortDate } from '../utils/dates';
@@ -66,7 +67,8 @@ const Organization = () => {
   const [darkMode, setDarkMode] = useDarkMode();
   const [organization, setOrganization] = useState(null); // { id, name, members }
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const arrivalNotice = useArrivalNotice(); // "You joined …" from /join
+  const [notice, setNotice] = useState(arrivalNotice);
   const [inviting, setInviting] = useState(false);
   const [adding, setAdding] = useState(''); // 'student' or 'list' while adding students
   const [overview, setOverview] = useState(null); // { students, teachers }: link statuses, and totals for each teacher

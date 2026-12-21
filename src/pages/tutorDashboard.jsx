@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { logoutSuccess } from '../reducers/tutorauthReducer';
 import { apiClient, errorMessage } from '../api/client';
+import { useArrivalNotice } from '../hooks/useArrivalNotice';
 import { useOnReturn } from '../hooks/useOnReturn';
 import { useOrganizations } from '../hooks/useOrganizations';
 import { useRealtime } from '../hooks/useRealtime';
@@ -37,7 +38,8 @@ const TutorDashboard = () => {
   const [data, setData] = useState({ students: [], links: [], groups: [], sessions: [], invites: null });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [notice, setNotice] = useState('');
+  const arrivalNotice = useArrivalNotice(); // "You joined …" from /join
+  const [notice, setNotice] = useState(arrivalNotice);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState('all'); // 'all' or a group id
   const [selected, setSelected] = useState([]);
