@@ -238,7 +238,7 @@ const TutorDashboard = () => {
   };
 
   const now = new Date();
-  const firstName = (data.tutor?.name || tutor?.name || '').split(' ')[0];
+  const firstName = tutor?.firstName || (data.tutor?.name || tutor?.name || '').split(' ')[0];
   const live = sessions.filter((s) => s.status === 'live');
   const today = sessions.filter((s) => s.status === 'scheduled' && daysAgo(s.startsAt) === 0);
   const summary = [

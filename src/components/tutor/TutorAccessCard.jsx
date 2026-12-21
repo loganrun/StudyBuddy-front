@@ -113,11 +113,12 @@ const LoginFields = () => {
   );
 };
 
-const SIGNUP_FIELDS = ['name', 'email', 'password'];
+const SIGNUP_FIELDS = ['firstName', 'lastName', 'email', 'password'];
 
 /** Checks the signup form before sending it; the server checks again. */
-const signupProblems = ({ name, email, password }) => ({
-  ...(!name.trim() && { name: 'Enter your name' }),
+const signupProblems = ({ firstName, lastName, email, password }) => ({
+  ...(!firstName.trim() && { firstName: 'Enter your first name' }),
+  ...(!lastName.trim() && { lastName: 'Enter your last name' }),
   ...(!/^\S+@\S+\.\S+$/.test(email.trim()) && { email: 'Enter a valid email address' }),
   ...(password.length < 6 && { password: 'Use at least 6 characters' }),
 });
@@ -130,7 +131,7 @@ const signupProblems = ({ name, email, password }) => ({
 const SignupFields = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
   const [errors, setErrors] = useState({}); // by field, plus `general`
   const [saving, setSaving] = useState(false);
 
@@ -189,7 +190,10 @@ const SignupFields = () => {
 
       <ErrorText>{errors.general}</ErrorText>
 
-      {field('name', 'Your name', { autoComplete: 'name', maxLength: 80 })}
+      <div className="grid gap-5 sm:grid-cols-2 sm:gap-3">
+        {field('firstName', 'First name', { autoComplete: 'given-name', maxLength: 40 })}
+        {field('lastName', 'Last name', { autoComplete: 'family-name', maxLength: 40 })}
+      </div>
       {field('email', 'Email', { type: 'email', autoComplete: 'email' })}
 
       <div>
