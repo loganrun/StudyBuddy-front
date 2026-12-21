@@ -7,25 +7,29 @@ const LandingPage = () => {
   return (
     <div className="min-h-screen bg-slate-900 text-white font-sans selection:bg-indigo-500 selection:text-white">
       {/* Navigation */}
-      <nav className="container mx-auto px-6 py-6 flex justify-between items-center">
-        <div className="flex items-center gap-2">
+      <nav className="container mx-auto px-6 py-6 flex justify-between items-center gap-4">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <Brain className="w-8 h-8 text-indigo-400" />
           <span className="text-2xl font-bold tracking-tight">Study Buddy</span>
         </div>
-        <div className="hidden md:flex items-center gap-6">
-          <a href="#features" className="text-slate-300 hover:text-white transition-colors">Features</a>
-          <a href="#how-it-works" className="text-slate-300 hover:text-white transition-colors">How it Works</a>
+        {/* Phones: Educators only (the hero has the student buttons). Tablets add
+            Log In and Get Started; wide screens add the section links. */}
+        <div className="flex items-center gap-6 whitespace-nowrap">
+          <a href="#features" className="hidden lg:inline text-slate-300 hover:text-white transition-colors">Features</a>
+          <a href="#how-it-works" className="hidden lg:inline text-slate-300 hover:text-white transition-colors">How it Works</a>
           <Link
             to="/tutorsignup"
-            className="inline-flex items-center gap-2 rounded-full border border-indigo-400/40 px-4 py-2 font-medium text-indigo-300 transition-colors hover:border-indigo-300 hover:bg-indigo-500/10 hover:text-white"
+            className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 px-4 py-2 font-medium text-cyan-300 transition-colors hover:border-cyan-300 hover:bg-cyan-400/10 hover:text-white"
           >
-            <GraduationCap className="w-4 h-4" aria-hidden="true" /> Educators, start here
+            <GraduationCap className="w-4 h-4" aria-hidden="true" />
+            <span className="sm:hidden">Educators</span>
+            <span className="hidden sm:inline">Educators, Start Here</span>
           </Link>
-          <div className="h-6 w-px bg-slate-700 mx-2"></div>
-          <Link to="/login" className="text-slate-300 hover:text-white transition-colors font-medium">Log In</Link>
+          <div className="hidden md:block h-6 w-px bg-slate-700"></div>
+          <Link to="/login" className="hidden md:inline text-slate-300 hover:text-white transition-colors font-medium">Log In</Link>
           <Link
             to="/signup"
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full font-medium transition-all transform hover:scale-105"
+            className="hidden md:inline-block bg-cyan-400 hover:bg-cyan-300 text-slate-900 font-semibold px-5 py-2.5 rounded-full transition-all transform hover:scale-105"
           >
             Get Started
           </Link>
@@ -52,9 +56,9 @@ const LandingPage = () => {
           <div className="flex flex-col sm:flex-row gap-4 pt-4">
             <Link
               to="/signup"
-              className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-full text-lg font-bold transition-all transform hover:scale-105 shadow-lg shadow-indigo-600/25"
+              className="flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 text-slate-900 px-8 py-4 rounded-full text-lg font-bold transition-all transform hover:scale-105 shadow-lg shadow-cyan-400/20"
             >
-              Start Learning Now <ArrowRight className="w-5 h-5" />
+              Start Learning <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
               to="/login"
@@ -191,7 +195,7 @@ const LandingPage = () => {
       {/* CTA Section */}
       <section className="py-24" aria-labelledby="cta-heading">
         <div className="container mx-auto px-6">
-          <div className="relative overflow-hidden rounded-3xl border border-slate-700/70 bg-slate-800/60 px-8 py-12 md:px-14 md:py-16">
+          <div className="relative overflow-clip rounded-3xl border border-slate-700/70 bg-slate-800/60 px-6 py-10 sm:px-8 sm:py-12 md:px-14 md:py-16">
             {/* Soft glows in the hero's indigo and cyan */}
             <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-indigo-600/30 blur-3xl"></div>
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 right-0 h-72 w-72 rounded-full bg-cyan-500/20 blur-3xl"></div>
@@ -199,7 +203,7 @@ const LandingPage = () => {
             <div className="relative grid items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
               <div>
                 <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-cyan-300">Free to start</p>
-                <h2 id="cta-heading" className="text-4xl md:text-5xl font-extrabold leading-tight text-balance">
+                <h2 id="cta-heading" className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight text-balance">
                   Homework help tonight.{' '}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Better grades this term.</span>
                 </h2>
@@ -210,9 +214,9 @@ const LandingPage = () => {
                 <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
                   <Link
                     to="/signup"
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-indigo-600 px-8 py-4 text-lg font-bold text-white shadow-lg shadow-indigo-600/25 transition-all hover:scale-105 hover:bg-indigo-500"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-cyan-400 px-8 py-4 text-lg font-bold text-slate-900 shadow-lg shadow-cyan-400/20 transition-all hover:scale-105 hover:bg-cyan-300"
                   >
-                    Start learning free <ArrowRight className="w-5 h-5" aria-hidden="true" />
+                    Start Learning <ArrowRight className="w-5 h-5" aria-hidden="true" />
                   </Link>
                   <Link
                     to="/tutorsignup"

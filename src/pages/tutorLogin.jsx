@@ -9,8 +9,8 @@ function TutorLogin({ initialTab = 'login' }) {
     return (
         <div className="min-h-screen bg-slate-900 flex">
             {/* Left Side - Form */}
-            <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 sm:p-12 lg:p-12 relative">
-                <Link to="/" className="absolute top-8 left-8 text-slate-400 hover:text-white flex items-center gap-2 transition-colors">
+            <div className="w-full lg:w-1/2 flex flex-col px-4 pt-20 pb-8 sm:px-12 sm:pb-12 lg:p-12 relative">
+                <Link to="/" className="absolute top-6 left-4 sm:top-8 sm:left-8 text-slate-400 hover:text-white flex items-center gap-2 transition-colors">
                     <ArrowLeft className="w-5 h-5" /> Back to Home
                 </Link>
 
@@ -18,7 +18,7 @@ function TutorLogin({ initialTab = 'login' }) {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.5 }}
-                    className="max-w-[460px] w-full mx-auto"
+                    className="max-w-[460px] w-full m-auto"
                 >
                     <TutorAccessCard initialTab={initialTab} />
                 </motion.div>
